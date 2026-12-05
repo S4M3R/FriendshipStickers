@@ -1,0 +1,5 @@
+// Committed base config. Real keys go in Secrets.xcconfig (gitignored), optional include.
+RUNWARE_API_KEY =
+OPENAI_API_KEY =
+CONTEXTDEV_API_KEY =
+#include? "Secrets.xcconfig"
