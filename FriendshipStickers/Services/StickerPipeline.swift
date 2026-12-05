@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftData
 import UIKit
 
 /// Photo + story -> `StickerDraft`.
@@ -24,17 +25,20 @@ final class StickerPipeline {
               location: Task<GeoPoint?, Never>? = nil) async -> StickerDraft {
         isRunning = true
         defer { isRunning = false }
-        let deadline = Date().addingTimeInterval(Self.totalBudget)
+        let start = Date()
+        let deadline = start.addingTimeInterval(Self.totalBudget)
         let story = story.trimmingCharacters(in: .whitespacesAndNewlines)
         let placeName = placeName.trimmingCharacters(in: .whitespacesAndNewlines)
 
         // Speculative, in parallel with everything else: coordinate -> nearest venue -> web lore.
         // Only used if the text step decides the photo is a place.
         let geoTask = Task<GeoPoint?, Never> { await location?.value }
+        let venueOnlyTask = Task<Venue?, Never> {
+            guard let point = await geoTask.value else { return nil }
+            return await withTimeout(seconds: 4, { await VenueService.nearest(to: point) })
+        }
         let venueTask = Task<(Venue, PlaceContext?)?, Never> {
-            guard let point = await geoTask.value,
-                  let venue = await withTimeout(seconds: 4, { await VenueService.nearest(to: point) })
-            else { return nil }
+            guard let venue = await venueOnlyTask.value else { return nil }
             let lore = await withTimeout(seconds: ContextDevService.totalTimeout) {
                 await ContextDevService.lookup(place: venue.query, venueName: venue.name)
             }
@@ -57,15 +61,34 @@ final class StickerPipeline {
         // random passer-by): send the whole photo and let the edit model pick out the main subject.
         let editInput = (kind != .place && cut.isClearSubject) ? cut.subject : photo
 
-        async let styledTask: UIImage? = remote
-            ? Self.remoteStyle(image: editInput, kind: kind, style: style, budget: remoteBudget)
-            : nil
         // Small JPEG of the original shot so the card text can riff on the photo (no story needed).
         let visionJPEG = Secrets.openAI == nil ? nil : await Task.detached(priority: .userInitiated) {
             OpenAIService.visionJPEG(photo)
         }.value
         async let textTask: (StickerText, PlaceContext?) = Self.cardText(kind: kind, story: story, placeName: placeName,
                                                        photoJPEG: visionJPEG, budget: remoteBudget)
+
+        // Place flavour for the art: give the venue + lore lookup until ~3s after the shutter, then start
+        // the image edit with whatever is back (venue only, venue + lore, or nothing: same as before).
+        var placeFlavor: String?
+        if remote, kind != .friend, location != nil {
+            let wait = max(0.05, Self.flavorWait - Date().timeIntervalSince(start))
+            var hit: (Venue, PlaceContext?)? = await withTimeout(seconds: wait) { await venueTask.value } ?? nil
+            if hit == nil, let venue = await withTimeout(seconds: 0.05, { await venueOnlyTask.value }) ?? nil {
+                hit = (venue, nil)
+            }
+            if let hit {
+                let (venue, lore) = hit
+                placeFlavor = PlaceFlavor.clause(info: Self.placeInfo(name: venue.name, venue: venue,
+                                                                      lore: lore, facts: []))
+            }
+        }
+        let flavorClause = placeFlavor
+        let imageBudget = max(0, deadline.timeIntervalSinceNow - 2)
+        async let styledTask: UIImage? = remote
+            ? Self.remoteStyle(image: editInput, kind: kind, style: style, placeFlavor: flavorClause,
+                               budget: imageBudget)
+            : nil
 
         let (firstText, explicitLore) = await textTask
         var text = firstText
@@ -99,6 +122,7 @@ final class StickerPipeline {
             placeInfo = Self.placeInfo(name: placeName, venue: nil, lore: explicitLore, facts: text.facts ?? [])
         }
         venueTask.cancel()
+        venueOnlyTask.cancel()
         stage = "Writing the card"
         let styled = await styledTask
 
@@ -121,6 +145,85 @@ final class StickerPipeline {
                             placeName: venueName,
                             placeInfo: finalKind == .place ? placeInfo : nil)
     }
+
+    // MARK: Refresh an existing sticker with place lore
+
+    /// Re-grounds an existing sticker at the user's CURRENT location: venue (MapKit) -> Context.dev lore
+    /// -> restyle its current art with the place flavour + rewrite the card with the lore.
+    /// Updates the SAME `Sticker` in place (id, pack, inBook untouched) and saves. On failure the sticker
+    /// is left unchanged and a friendly message comes back.
+    func refreshWithPlace(sticker: Sticker, in context: ModelContext) async -> PlaceRefreshResult {
+        guard !isRunning else { return .failed("Already working on it…") }
+        isRunning = true
+        defer { isRunning = false }
+
+        stage = "Finding where you are…"
+        guard await LocationService.shared.ensureAuthorized() else {
+            return .failed("Location is off. Allow it in Settings to find places nearby.")
+        }
+        guard let point = await LocationService.shared.current(timeout: 6) else {
+            return .failed("Couldn't get your location. Try again in a sec.")
+        }
+        guard let venue = await withTimeout(seconds: 6, { await VenueService.nearest(to: point) }) else {
+            return .failed("Couldn't find a place nearby")
+        }
+
+        stage = "Digging up lore on \(venue.name)…"
+        let lore = await withTimeout(seconds: ContextDevService.totalTimeout) {
+            await ContextDevService.lookup(place: venue.query, venueName: venue.name)
+        }
+        var info = Self.placeInfo(name: venue.name, venue: venue, lore: lore, facts: [])
+
+        stage = "Restyling…"
+        let source = sticker.uiImage
+        let story = sticker.story
+        let flavor = PlaceFlavor.clause(info: info)
+        let budget = Self.totalBudget - 2
+        let canStyle = source != nil && (Secrets.openAI != nil || Secrets.runware != nil)
+        let visionJPEG: Data? = (Secrets.openAI == nil || source == nil) ? nil
+            : await Task.detached(priority: .userInitiated) {
+                OpenAIService.visionJPEG(OpenAIImageService.flattened(source!))
+            }.value
+
+        async let styledTask: UIImage? = canStyle
+            ? Self.remoteStyle(image: source!, kind: .thing, style: .pinkGloss, placeFlavor: flavor, budget: budget)
+            : nil
+        async let textTask: StickerText? = withTimeout(seconds: OpenAIService.timeout) {
+            await OpenAIService.writeCard(kind: .place, story: story, placeName: venue.name,
+                                          placeContext: lore, photoJPEG: visionJPEG)
+        }
+        let (styled, text) = await (styledTask, textTask)
+        var imageData: Data?
+        if let styled {
+            imageData = await Task.detached(priority: .userInitiated) { styled.pngData() }.value
+        }
+
+        guard imageData != nil || text != nil || lore != nil else {
+            return .failed("Couldn't dig up anything on \(venue.name). Try again later.")
+        }
+
+        // Apply to the same object.
+        if let imageData { sticker.imageData = imageData }
+        if let text {
+            sticker.name = text.name
+            sticker.flavor = text.flavor
+            if !text.stats.isEmpty { sticker.stats = text.stats }
+            if let hidden = text.stats.first(where: { $0.name.lowercased().hasPrefix("hidden") })?.value {
+                sticker.rarity = FallbackTextGenerator.placeRarity(hiddenness: hidden)
+            }
+            info.facts = text.facts ?? []
+        }
+        sticker.kind = .place
+        sticker.latitude = point.latitude
+        sticker.longitude = point.longitude
+        sticker.placeName = venue.name
+        sticker.placeInfo = info
+        try? context.save()
+        return .updated(venueName: venue.name, restyled: imageData != nil)
+    }
+
+    /// How long after the shutter the image edit may wait for the venue + lore (place flavour).
+    static let flavorWait: TimeInterval = 3
 
     /// Max distance for promoting a "scene" photo to a place sticker.
     static let sceneVenueRadius: Double = 60
@@ -170,11 +273,12 @@ final class StickerPipeline {
     /// AI restyle: OpenAI GPT Image (transparent, just trimmed) -> else Runware Nano Banana 2 Lite
     /// (white background, re-cut with Vision). Nil -> caller uses the local pink tint.
     nonisolated private static func remoteStyle(image: UIImage, kind: StickerKind, style: StickerStyle,
+                                                placeFlavor: String? = nil,
                                                 budget: TimeInterval) async -> UIImage? {
         let start = Date()
         if Secrets.openAI != nil,
            let styled = await withTimeout(seconds: min(budget, OpenAIImageService.timeout), {
-               await OpenAIImageService.stylize(image, kind: kind, style: style)
+               await OpenAIImageService.stylize(image, kind: kind, style: style, placeFlavor: placeFlavor)
            }),
            let sticker = await finish(styled) {
             return sticker
@@ -183,7 +287,7 @@ final class StickerPipeline {
         // Nano Banana 2 Lite takes ~7s; not worth starting with less time than this.
         guard Secrets.runware != nil, left >= 8 else { return nil }
         return await withTimeout(seconds: min(left, RunwareService.timeout)) { () async -> UIImage? in
-            guard let styled = await RunwareService.stylize(image, kind: kind, style: style) else { return nil }
+            guard let styled = await RunwareService.stylize(image, kind: kind, style: style, placeFlavor: placeFlavor) else { return nil }
             return await finish(styled)
         }
     }

@@ -60,7 +60,8 @@ enum StickerStyle: String, CaseIterable, Identifiable {
     /// `transparent`: the model outputs real alpha, so it draws the white die-cut border itself.
     /// Otherwise the background must stay plain white so the on-device Vision cutout can lift the result
     /// again (CutoutService then adds the border).
-    func editPrompt(kind: StickerKind, transparent: Bool = false) -> String {
+    /// `placeFlavor`: optional `PlaceFlavor` clause (venue vibe, motifs, brand accent colors).
+    func editPrompt(kind: StickerKind, transparent: Bool = false, placeFlavor: String? = nil) -> String {
         var subject = "Turn the main subject of this photo (a person, pet, object, food, plant, place, anything) " +
             "into a die-cut sticker in this style: \(promptStyle). " +
             "Keep it clearly recognisable; if it's a person, keep their exact face, identity, hairstyle and expression. "
@@ -70,7 +71,8 @@ enum StickerStyle: String, CaseIterable, Identifiable {
         let background = transparent
             ? "Thick white die-cut sticker border around the silhouette, centered, on a transparent background. "
             : "Centered, isolated on a plain pure white background. "
-        return subject + background +
+        let flavor = placeFlavor.map { $0 + " " } ?? ""
+        return subject + flavor + background +
             "No text, no letters, no words, no names, no logos, no watermark."
     }
 }

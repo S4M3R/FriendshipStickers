@@ -4,6 +4,7 @@ import SwiftUI
 struct StickerDetailView: View {
     let sticker: Sticker
     @Environment(\.dismiss) private var dismiss
+    @State private var refresher = PlaceRefresher()
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -43,6 +44,8 @@ struct StickerDetailView: View {
             .accessibilityIdentifier("detail.close")
             .padding(Theme.Space.l)
         }
+        .sensoryFeedback(.success, trigger: refresher.successCount)
+        .sensoryFeedback(.error, trigger: refresher.failureCount)
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(Theme.Radius.pack)
     }
@@ -60,7 +63,14 @@ struct StickerDetailView: View {
         StickerShareBar(sticker: sticker)
         StickerMapCard(sticker: sticker)
             .padding(.horizontal, Theme.Space.xl)
+        if canRefreshPlace {
+            PlaceRefreshButton(sticker: sticker, refresher: refresher)
+                .padding(.horizontal, Theme.Space.xl)
+        }
     }
+
+    /// Stickers in the user's Book (not a friend's hidden catalog original).
+    private var canRefreshPlace: Bool { sticker.inBook && !sticker.isCatalog }
 }
 
 #if DEBUG

@@ -16,6 +16,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     private let manager = CLLocationManager()
     private var waiters: [CheckedContinuation<CLLocation?, Never>] = []
+    private var authWaiters: [CheckedContinuation<Bool, Never>] = []
 
     override init() {
         super.init()
@@ -35,6 +36,26 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         case .authorizedWhenInUse, .authorizedAlways: manager.requestLocation()
         default: break
         }
+    }
+
+    /// Asks for when-in-use permission if undecided and waits (up to `timeout`) for the answer.
+    /// True when location is allowed.
+    func ensureAuthorized(timeout: TimeInterval = 30) async -> Bool {
+        guard manager.authorizationStatus == .notDetermined else { return authorized }
+        return await withCheckedContinuation { cont in
+            authWaiters.append(cont)
+            if authWaiters.count == 1 { manager.requestWhenInUseAuthorization() }
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(timeout))
+                self?.resolveAuth()
+            }
+        }
+    }
+
+    private func resolveAuth() {
+        let pending = authWaiters
+        authWaiters = []
+        pending.forEach { $0.resume(returning: authorized) }
     }
 
     /// Current coordinate (recent cached fix, else a fresh one-shot fix), or nil within `timeout`.
@@ -74,6 +95,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         Task { @MainActor in
+            if self.manager.authorizationStatus != .notDetermined { self.resolveAuth() }
             if self.authorized { self.manager.requestLocation() } else { self.resolve(nil) }
         }
     }

@@ -14,15 +14,16 @@ enum OpenAIImageService {
     /// Leaves room in the pipeline budget for the Runware fallback if this fails.
     static let timeout: TimeInterval = 13
 
-    static func stylize(_ image: UIImage, kind: StickerKind, style: StickerStyle) async -> UIImage? {
+    static func stylize(_ image: UIImage, kind: StickerKind, style: StickerStyle,
+                        placeFlavor: String? = nil) async -> UIImage? {
         guard let key = Secrets.openAI, style.usesAI,
-              let png = flattenedInput(image).pngData() else { return nil }
+              let png = flattened(image).pngData() else { return nil }
 
         let boundary = "Boundary-\(UUID().uuidString)"
         var body = Data()
         let fields: [(String, String)] = [
             ("model", model),
-            ("prompt", style.editPrompt(kind: kind, transparent: true)),
+            ("prompt", style.editPrompt(kind: kind, transparent: true, placeFlavor: placeFlavor)),
             ("size", "1024x1024"),
             ("quality", quality),
             ("background", "transparent"),
@@ -63,7 +64,7 @@ enum OpenAIImageService {
     }
 
     /// Flattened onto white (what the eval used), longest side max 1024.
-    private static func flattenedInput(_ image: UIImage) -> UIImage {
+    static func flattened(_ image: UIImage) -> UIImage {
         let size = image.size
         let scale = min(1, 1024 / max(size.width, size.height, 1))
         let canvas = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())

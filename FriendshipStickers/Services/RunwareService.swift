@@ -15,11 +15,11 @@ enum RunwareService {
 
     /// `image`: the lifted subject (flattened on white here) or, for scenes/places, the full photo.
     static func stylize(_ image: UIImage, kind: StickerKind = .thing,
-                        style: StickerStyle = .pinkGloss) async -> UIImage? {
+                        style: StickerStyle = .pinkGloss, placeFlavor: String? = nil) async -> UIImage? {
         guard let key = Secrets.runware, style.usesAI else { return nil }
         guard let png = inputImage(from: image).pngData() else { return nil }
         let dataURI = "data:image/png;base64," + png.base64EncodedString()
-        return await request(key: key, task: task(prompt: style.editPrompt(kind: kind), image: dataURI))
+        return await request(key: key, task: task(prompt: style.editPrompt(kind: kind, placeFlavor: placeFlavor), image: dataURI))
     }
 
     private static func task(prompt: String, image: String) -> [String: Any] {
