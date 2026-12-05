@@ -27,16 +27,6 @@ struct RevealView: View {
 
     var body: some View {
         ZStack {
-            Theme.background.ignoresSafeArea()
-
-            RadialGradient(colors: [sticker.rarity.color.opacity(0.55), .clear],
-                           center: .center, startRadius: 10, endRadius: 260)
-                .frame(width: 520, height: 520)
-                .scaleEffect(glow ? 1 : 0.6)
-                .opacity(glow ? 1 : 0)
-                .offset(y: -150)
-                .allowsHitTesting(false)
-
             VStack(spacing: Theme.Space.l) {
                 Spacer(minLength: Theme.Space.xl)
 
@@ -76,13 +66,6 @@ struct RevealView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .modifier(StaggerIn(visible: step >= 3))
 
-                    if !sticker.stats.isEmpty {
-                        StatBarsView(stats: sticker.stats, filled: step >= 4)
-                            .padding(Theme.Space.l)
-                            .background(RoundedRectangle(cornerRadius: Theme.Radius.card).fill(Theme.pinkMist))
-                            .shadow(color: Theme.shadow, radius: 8, y: 4)
-                            .modifier(StaggerIn(visible: step >= 4))
-                    }
                 }
                 .padding(.horizontal, Theme.Space.xl)
 
@@ -97,6 +80,21 @@ struct RevealView: View {
                 .modifier(StaggerIn(visible: step >= 5))
                 .disabled(step < 5)
             }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            ZStack {
+                Theme.background
+                // Glow lives in the background so its fixed size can't widen the layout.
+                RadialGradient(colors: [sticker.rarity.color.opacity(0.55), .clear],
+                               center: .center, startRadius: 10, endRadius: 260)
+                    .frame(width: 520, height: 520)
+                    .scaleEffect(glow ? 1 : 0.6)
+                    .opacity(glow ? 1 : 0)
+                    .offset(y: -150)
+            }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
         }
         .sensoryFeedback(.impact(weight: .light), trigger: peelTick)
         .sensoryFeedback(.impact(weight: .heavy), trigger: landTick)
