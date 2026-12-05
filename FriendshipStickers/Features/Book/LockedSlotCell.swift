@@ -32,6 +32,7 @@ struct LockedSlotCell: View {
             }
             .frame(width: 96, height: 96)
             .overlay(alignment: .topLeading) { BookSlotNumber(number: number, filled: false) }
+            .overlay(alignment: .topTrailing) { SpareSwapBadge(key: original.id) }
             .padding(.top, Theme.Space.s)
             Text("Missing")
                 .font(Theme.Fonts.caption)

@@ -17,6 +17,7 @@ struct BookCollectionView: View {
     @State private var showsGetPack = false
     @State private var hint: String?
     @State private var hintTask: Task<Void, Never>?
+    @State private var tradeFor: Sticker?
     private let people = People.shared
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: Theme.Space.m, alignment: .top), count: 3)
@@ -45,6 +46,7 @@ struct BookCollectionView: View {
         .sheet(item: $selected) { sticker in
             StickerDetailView(sticker: sticker)
         }
+        .sheet(item: $tradeFor) { FriendSparesSheet(original: $0) }
         .sheet(isPresented: $showsGetPack) {
             GetPackSheet()
         }
@@ -200,7 +202,7 @@ struct BookCollectionView: View {
                 }
             }
         case .locked(let original, let number):
-            Button { show(hint) } label: {
+            Button { if FriendInventory.shared.spareHolders(of: original.id).isEmpty { show(hint) } else { tradeFor = original } } label: {
                 LockedSlotCell(original: original, number: number)
             }
             .buttonStyle(BookPressStyle())

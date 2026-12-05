@@ -16,6 +16,7 @@ struct StickerDetailView: View {
                     .captionStyle()
                     .foregroundStyle(Theme.inkSecondary)
                 StickerShareBar(sticker: sticker)
+                AlsoCollectingRow(sticker: sticker)
                 Spacer(minLength: Theme.Space.l)
             }
             .frame(maxWidth: .infinity)
