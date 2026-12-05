@@ -12,7 +12,11 @@ struct DemoReset: ViewModifier {
         content
             .onReceive(NotificationCenter.default.publisher(for: .deviceDidShake)) { _ in asking = true }
             .confirmationDialog("Reset demo data?", isPresented: $asking, titleVisibility: .visible) {
-                Button("Reset demo data", role: .destructive) { SeedData.resetDemo(context: modelContext) }
+                Button("Reset demo data", role: .destructive) {
+                    SeedData.resetDemo(context: modelContext)
+                    SponsorSeed.seedIfNeeded(modelContext)   // reset deletes the sponsors collection too
+                    People.shared.reload(from: modelContext)
+                }
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text("Deletes all stickers and packs and reseeds your friends. Your profile stays.")
