@@ -12,10 +12,11 @@ secret rarity. You seal it into a pack, rip packs open to fill your sticker book
 trade the stickers your friends make.
 
 <p align="center">
-  <img src="docs/images/01-book-root.jpg" width="200" alt="Sticker Book collections">
-  <img src="docs/images/04-collection-0.jpg" width="200" alt="A friend's collection: have / missing">
-  <img src="docs/images/09-detail-front.jpg" width="200" alt="Sticker card">
-  <img src="docs/images/18-get-pack-sheet.jpg" width="200" alt="Get a pack from a friend">
+  <img src="docs/screenshots/book-collections.jpg" width="180" alt="Sticker Book: collections per sponsor and friend">
+  <img src="docs/screenshots/collection-have-missing.jpg" width="180" alt="A collection: what you have, what you're missing, which friends have each">
+  <img src="docs/screenshots/packs.jpg" width="180" alt="Packs: featured 3D pack, credits, get a new pack">
+  <img src="docs/screenshots/sticker-card.jpg" width="180" alt="Sticker card">
+  <img src="docs/screenshots/get-pack-chooser.jpg" width="180" alt="Get a pack from a friend">
 </p>
 
 ## The loop
@@ -43,6 +44,19 @@ plant person, skater, foodie, music head, bookworm). Portraits and stickers are 
 friends are fictional.
 
 <p align="center"><img src="docs/images/friends-stickers.jpg" width="640" alt="Seeded friends and stickers"></p>
+
+## Design gallery
+
+Everything visual in the app was generated for it and matches one glossy, holographic #FFBAFF sticker style.
+
+| | |
+|-|-|
+| **Camera and style icons**<br><img src="docs/images/camera-icons.jpg" width="340" alt="Camera and style icons"> | **Illustrations**<br><img src="docs/images/illustrations.jpg" width="340" alt="Illustrations"> |
+| **Pack credits**<br><img src="docs/images/credit-tokens.jpg" width="340" alt="Credit tokens"> | **New collection stickers**<br><img src="docs/images/new-stickers.jpg" width="340" alt="New stickers"> |
+
+**Picking the image model:** we ran 8 image-editing models on the same photos (likeness, sticker look, no text, latency) and chose GPT Image with Nano Banana 2 Lite as the fallback.
+
+<p align="center"><img src="docs/images/model-comparison.jpg" width="640" alt="Image model comparison"></p>
 
 ## How it's built
 
