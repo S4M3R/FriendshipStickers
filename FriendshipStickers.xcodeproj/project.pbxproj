@@ -423,7 +423,7 @@
 		FD808992464C7132EDF69F0E /* PrefixCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrefixCode.swift; sourceTree = "<group>"; };
 		FE6444EB32FBB971C0AA38B6 /* Pack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pack.swift; sourceTree = "<group>"; };
 		FF1D3C9E98C9A62BB36B3162 /* BookCover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookCover.swift; sourceTree = "<group>"; };
-		"TEMP_C9B700ED-F3D9-4BB6-915F-7A2464333E14" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		"TEMP_88057697-1B70-4412-A606-5E84F2330988" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -788,12 +788,12 @@
 			path = Trade;
 			sourceTree = "<group>";
 		};
-		"TEMP_7A7F5660-C95B-448D-B2AF-665EB9E02C74" /* t3-e45bc105-0facd019abdad5b5 */ = {
+		"TEMP_BA62F15D-CAA6-4010-80CB-5028C2DFDA0C" /* FriendshipStickers */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_C9B700ED-F3D9-4BB6-915F-7A2464333E14" /* Config.xcconfig */,
+				"TEMP_88057697-1B70-4412-A606-5E84F2330988" /* Config.xcconfig */,
 			);
-			path = "t3-e45bc105-0facd019abdad5b5";
+			path = FriendshipStickers;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1188,7 +1188,7 @@
 		};
 		82A14E94B8809F9E45BB2F4D /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_C9B700ED-F3D9-4BB6-915F-7A2464333E14" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_88057697-1B70-4412-A606-5E84F2330988" /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -1264,7 +1264,7 @@
 		};
 		C08EA97C1C7AD5659604C0D1 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_C9B700ED-F3D9-4BB6-915F-7A2464333E14" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_88057697-1B70-4412-A606-5E84F2330988" /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
