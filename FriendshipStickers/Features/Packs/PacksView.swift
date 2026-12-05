@@ -71,8 +71,12 @@ struct PacksView: View {
                 .font(Theme.Fonts.display)
                 .foregroundStyle(Theme.pinkInk)
             Spacer(minLength: Theme.Space.s)
-            CreditsPill(compact: true)
-                .accessibilityIdentifier("packs.credits")
+            VStack(alignment: .trailing, spacing: Theme.Space.xs) {
+                CreditsPill(compact: true)
+                    .accessibilityIdentifier("packs.credits")
+                NextCreditCaption()
+                    .padding(.trailing, Theme.Space.s)
+            }
         }
         .padding(.horizontal, Theme.Space.l)
         .padding(.top, Theme.Space.l)

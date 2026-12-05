@@ -19,6 +19,12 @@ struct CreditsPill: View {
         }
     }
 
+    /// 0...1 progress toward the next credit.
+    private func progress(to next: Date, at date: Date) -> CGFloat {
+        let remaining = next.timeIntervalSince(date)
+        return CGFloat(min(1, max(0.04, 1 - remaining / PackCredits.interval)))
+    }
+
     private func content(at date: Date) -> some View {
         let balance = credits.balance(at: date)
         let next = credits.nextCreditDate(at: date)
@@ -30,25 +36,24 @@ struct CreditsPill: View {
                         .scaledToFit()
                         .frame(width: tokenSize, height: tokenSize)
                         .scaleEffect(i < balance ? 1 : 0.82)
+                        .overlay {
+                            // The next credit fills up as a ring while it's on its way.
+                            if i == balance, let next {
+                                Circle()
+                                    .trim(from: 0, to: progress(to: next, at: date))
+                                    .stroke(Theme.pinkDeep, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                                    .rotationEffect(.degrees(-90))
+                                    .frame(width: tokenSize + 4, height: tokenSize + 4)
+                            }
+                        }
                         .animation(reduceMotion ? .easeOut(duration: 0.2) : Theme.Motion.drop, value: balance)
                 }
             }
-            VStack(alignment: .leading, spacing: 0) {
-                Text("\(balance)/\(PackCredits.maxCredits)")
-                    .font(Theme.Fonts.stat)
-                    .foregroundStyle(Theme.pinkInk)
-                    .contentTransition(.numericText(value: Double(balance)))
-                    .animation(Theme.Motion.press, value: balance)
-                // Compact (header) pill: keep the timer visible as a small second line.
-                if let next, compact {
-                    Text("+1 in \(PackCredits.countdown(to: next, from: date))")
-                        .font(Theme.Fonts.caption)
-                        .foregroundStyle(Theme.inkSecondary)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-            }
+            Text("\(balance)/\(PackCredits.maxCredits)")
+                .font(Theme.Fonts.stat)
+                .foregroundStyle(Theme.pinkInk)
+                .contentTransition(.numericText(value: Double(balance)))
+                .animation(Theme.Motion.press, value: balance)
             if let next, !compact {
                 Text("Next credit in \(PackCredits.countdown(to: next, from: date))")
                     .font(Theme.Fonts.caption)
