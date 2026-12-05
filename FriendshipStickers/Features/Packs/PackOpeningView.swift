@@ -50,7 +50,7 @@ struct PackOpeningView: View {
 
             VStack(spacing: Theme.Space.l) {
                 header
-                    .padding(.top, Theme.Space.xxl)
+                    .padding(.top, Theme.Space.xxl + Theme.Space.xl) // clears the X button
                 Spacer(minLength: 0)
                 stage
                     .zIndex(1) // confetti falls over the footer
