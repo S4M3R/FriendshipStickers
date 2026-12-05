@@ -53,6 +53,29 @@
      "daysAgo": 17.2
     },
     {
+     "key": "espresso",
+     "file": "seed_maya_espresso.png",
+     "kind": "thing",
+     "name": "Ristretto Rocket",
+     "flavor": "Pulled a 27-second shot. Kenji nodded. We're basically married now.",
+     "stats": [
+      {
+       "name": "Crema",
+       "value": 10
+      },
+      {
+       "name": "Intensity",
+       "value": 9
+      },
+      {
+       "name": "Sleep",
+       "value": 1
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 15.8
+    },
+    {
      "key": "pourover",
      "file": "seed_maya_pourover.png",
      "kind": "thing",
@@ -99,6 +122,29 @@
      "daysAgo": 9.4
     },
     {
+     "key": "coldbrew",
+     "file": "seed_maya_coldbrew.png",
+     "kind": "thing",
+     "name": "Cold Brew Jar",
+     "flavor": "Steeped it 18 hours. Drank it in 18 minutes.",
+     "stats": [
+      {
+       "name": "Strength",
+       "value": 10
+      },
+      {
+       "name": "Patience",
+       "value": 7
+      },
+      {
+       "name": "Chill",
+       "value": 9
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 7.0
+    },
+    {
      "key": "selfie",
      "file": "seed_maya_selfie.png",
      "kind": "friend",
@@ -143,6 +189,29 @@
      ],
      "rarity": "common",
      "daysAgo": 2.3
+    },
+    {
+     "key": "roastery",
+     "file": "seed_maya_roastery.png",
+     "kind": "place",
+     "name": "The Roastery",
+     "flavor": "Smells like burnt toast and destiny. I'd move in.",
+     "stats": [
+      {
+       "name": "Aroma",
+       "value": 10
+      },
+      {
+       "name": "Heat",
+       "value": 8
+      },
+      {
+       "name": "Coziness",
+       "value": 9
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 0.7
     }
    ]
   },
@@ -174,6 +243,29 @@
      ],
      "rarity": "legendary",
      "daysAgo": 18.6
+    },
+    {
+     "key": "leash",
+     "file": "seed_theo_leash.png",
+     "kind": "thing",
+     "name": "Walkies Kit",
+     "flavor": "Say the W word and he hits the door like a fire alarm.",
+     "stats": [
+      {
+       "name": "Speed",
+       "value": 9
+      },
+      {
+       "name": "Tangles",
+       "value": 8
+      },
+      {
+       "name": "Patience",
+       "value": 2
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 16.2
     },
     {
      "key": "raincoat",
@@ -222,6 +314,29 @@
      "daysAgo": 11.5
     },
     {
+     "key": "beach",
+     "file": "seed_theo_beach.png",
+     "kind": "place",
+     "name": "Dog Beach",
+     "flavor": "He fetched the frisbee once. Then fetched a stranger's sandwich.",
+     "stats": [
+      {
+       "name": "Splash",
+       "value": 10
+      },
+      {
+       "name": "Sand",
+       "value": 9
+      },
+      {
+       "name": "Manners",
+       "value": 3
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 10.7
+    },
+    {
      "key": "park",
      "file": "seed_theo_park.png",
      "kind": "place",
@@ -266,6 +381,29 @@
      ],
      "rarity": "rare",
      "daysAgo": 4.7
+    },
+    {
+     "key": "bed",
+     "file": "seed_theo_bed.png",
+     "kind": "thing",
+     "name": "Big Boy Bed",
+     "flavor": "$80 orthopedic bed. He sleeps on my side of the couch.",
+     "stats": [
+      {
+       "name": "Fluff",
+       "value": 10
+      },
+      {
+       "name": "Usage",
+       "value": 1
+      },
+      {
+       "name": "Comfort",
+       "value": 9
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 2.9
     },
     {
      "key": "treats",
@@ -320,6 +458,29 @@
      ],
      "rarity": "holo",
      "daysAgo": 18.0
+    },
+    {
+     "key": "wateringcan",
+     "file": "seed_priya_wateringcan.png",
+     "kind": "thing",
+     "name": "Hydration Station",
+     "flavor": "Watering schedule lives in a spreadsheet. Color-coded. Obviously.",
+     "stats": [
+      {
+       "name": "Precision",
+       "value": 9
+      },
+      {
+       "name": "Drips",
+       "value": 7
+      },
+      {
+       "name": "Love",
+       "value": 10
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 16.0
     },
     {
      "key": "cat",
@@ -391,6 +552,29 @@
      "daysAgo": 7.6
     },
     {
+     "key": "hammock",
+     "file": "seed_priya_hammock.png",
+     "kind": "thing",
+     "name": "Plant Hammock Mochi",
+     "flavor": "Bought a macrame hanger for my pothos. Mochi lives there now.",
+     "stats": [
+      {
+       "name": "Fluff",
+       "value": 10
+      },
+      {
+       "name": "Plant Safety",
+       "value": 2
+      },
+      {
+       "name": "Smugness",
+       "value": 10
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 5.5
+    },
+    {
      "key": "rooftop",
      "file": "seed_priya_rooftop.png",
      "kind": "place",
@@ -412,6 +596,29 @@
      ],
      "rarity": "rare",
      "daysAgo": 3.9
+    },
+    {
+     "key": "propagation",
+     "file": "seed_priya_propagation.png",
+     "kind": "thing",
+     "name": "Propagation Station",
+     "flavor": "Snipped one leaf, now I have eleven plants. That's how they get you.",
+     "stats": [
+      {
+       "name": "Roots",
+       "value": 9
+      },
+      {
+       "name": "Patience",
+       "value": 8
+      },
+      {
+       "name": "Multiplying",
+       "value": 10
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 2.2
     },
     {
      "key": "terrarium",
@@ -468,6 +675,29 @@
      "daysAgo": 16.4
     },
     {
+     "key": "helmet",
+     "file": "seed_diego_helmet.png",
+     "kind": "thing",
+     "name": "Brain Bucket",
+     "flavor": "Mom made me wear it. Mom was right. Don't tell her.",
+     "stats": [
+      {
+       "name": "Safety",
+       "value": 10
+      },
+      {
+       "name": "Scuffs",
+       "value": 9
+      },
+      {
+       "name": "Cool",
+       "value": 5
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 14.6
+    },
+    {
      "key": "sneakers",
      "file": "seed_diego_sneakers.png",
      "kind": "thing",
@@ -512,6 +742,29 @@
      ],
      "rarity": "holo",
      "daysAgo": 10.2
+    },
+    {
+     "key": "churros",
+     "file": "seed_diego_churros.png",
+     "kind": "thing",
+     "name": "Churro Fuel",
+     "flavor": "Post-session churros. Bones heal, sugar helps.",
+     "stats": [
+      {
+       "name": "Sugar",
+       "value": 10
+      },
+      {
+       "name": "Crunch",
+       "value": 9
+      },
+      {
+       "name": "Sharing",
+       "value": 3
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 8.8
     },
     {
      "key": "kickflip",
@@ -581,6 +834,29 @@
      ],
      "rarity": "common",
      "daysAgo": 1.2
+    },
+    {
+     "key": "ledge",
+     "file": "seed_diego_ledge.png",
+     "kind": "place",
+     "name": "Plaza Ledge",
+     "flavor": "Security guard knows me by name. Says it every single time.",
+     "stats": [
+      {
+       "name": "Grind",
+       "value": 10
+      },
+      {
+       "name": "Risk",
+       "value": 8
+      },
+      {
+       "name": "Vibes",
+       "value": 9
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 0.5
     }
    ]
   },
@@ -612,6 +888,29 @@
      ],
      "rarity": "legendary",
      "daysAgo": 15.1
+    },
+    {
+     "key": "tteokbokki",
+     "file": "seed_hana_tteokbokki.png",
+     "kind": "thing",
+     "name": "Fire Rice Cakes",
+     "flavor": "Spice level: crying but still eating. My favorite level.",
+     "stats": [
+      {
+       "name": "Spice",
+       "value": 10
+      },
+      {
+       "name": "Chew",
+       "value": 9
+      },
+      {
+       "name": "Tears",
+       "value": 8
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 14.2
     },
     {
      "key": "dumplings",
@@ -658,6 +957,29 @@
      ],
      "rarity": "common",
      "daysAgo": 9.8
+    },
+    {
+     "key": "taiyaki",
+     "file": "seed_hana_taiyaki.png",
+     "kind": "thing",
+     "name": "Taiyaki Fish",
+     "flavor": "Head first or tail first? Tail first. Fight me.",
+     "stats": [
+      {
+       "name": "Crisp",
+       "value": 8
+      },
+      {
+       "name": "Filling",
+       "value": 9
+      },
+      {
+       "name": "Opinions",
+       "value": 10
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 8.3
     },
     {
      "key": "nightmarket",
@@ -727,6 +1049,29 @@
      ],
      "rarity": "rare",
      "daysAgo": 2.0
+    },
+    {
+     "key": "bao",
+     "file": "seed_hana_bao.png",
+     "kind": "thing",
+     "name": "Piggy Bao",
+     "flavor": "Too cute to eat. Ate it in two bites anyway.",
+     "stats": [
+      {
+       "name": "Fluff",
+       "value": 10
+      },
+      {
+       "name": "Cuteness",
+       "value": 10
+      },
+      {
+       "name": "Mercy",
+       "value": 0
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 0.8
     }
    ]
   },
@@ -758,6 +1103,29 @@
      ],
      "rarity": "rare",
      "daysAgo": 13.4
+    },
+    {
+     "key": "cassette",
+     "file": "seed_jordan_cassette.png",
+     "kind": "thing",
+     "name": "Mixtape Vol. 7",
+     "flavor": "Made it for a crush in 2019. Still waiting on a reply.",
+     "stats": [
+      {
+       "name": "Feelings",
+       "value": 10
+      },
+      {
+       "name": "Fidelity",
+       "value": 4
+      },
+      {
+       "name": "Effort",
+       "value": 10
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 12.1
     },
     {
      "key": "wristbands",
@@ -806,6 +1174,29 @@
      "daysAgo": 8.7
     },
     {
+     "key": "turntable",
+     "file": "seed_jordan_turntable.png",
+     "kind": "thing",
+     "name": "The Deck",
+     "flavor": "I dust it more than I dust myself.",
+     "stats": [
+      {
+       "name": "Spin",
+       "value": 9
+      },
+      {
+       "name": "Warmth",
+       "value": 10
+      },
+      {
+       "name": "Wobble",
+       "value": 3
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 6.8
+    },
+    {
      "key": "recordstore",
      "file": "seed_jordan_recordstore.png",
      "kind": "place",
@@ -850,6 +1241,29 @@
      ],
      "rarity": "legendary",
      "daysAgo": 3.0
+    },
+    {
+     "key": "earplugs",
+     "file": "seed_jordan_earplugs.png",
+     "kind": "thing",
+     "name": "Ear Savers",
+     "flavor": "Front row taught me. Now I'm the earplug friend.",
+     "stats": [
+      {
+       "name": "Protection",
+       "value": 10
+      },
+      {
+       "name": "Cool",
+       "value": 4
+      },
+      {
+       "name": "Wisdom",
+       "value": 9
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 1.9
     },
     {
      "key": "guitar",
@@ -906,6 +1320,29 @@
      "daysAgo": 11.8
     },
     {
+     "key": "photos",
+     "file": "seed_zoe_photos.png",
+     "kind": "thing",
+     "name": "Photo Dump",
+     "flavor": "Developed 3 rolls. 2 are blurry. All 3 are perfect.",
+     "stats": [
+      {
+       "name": "Grain",
+       "value": 10
+      },
+      {
+       "name": "Focus",
+       "value": 3
+      },
+      {
+       "name": "Nostalgia",
+       "value": 10
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 10.2
+    },
+    {
      "key": "filmcam",
      "file": "seed_zoe_filmcam.png",
      "kind": "thing",
@@ -952,6 +1389,29 @@
      "daysAgo": 7.3
     },
     {
+     "key": "bookmark",
+     "file": "seed_zoe_bookmark.png",
+     "kind": "thing",
+     "name": "Pressed Bookmark",
+     "flavor": "Found it in a thrifted copy of Emma. Kept the flower. Kept the book.",
+     "stats": [
+      {
+       "name": "Romance",
+       "value": 10
+      },
+      {
+       "name": "Mystery",
+       "value": 8
+      },
+      {
+       "name": "Pages",
+       "value": 9
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 6.1
+    },
+    {
      "key": "jacket",
      "file": "seed_zoe_jacket.png",
      "kind": "thing",
@@ -996,6 +1456,29 @@
      ],
      "rarity": "legendary",
      "daysAgo": 2.6
+    },
+    {
+     "key": "teacup",
+     "file": "seed_zoe_teacup.png",
+     "kind": "thing",
+     "name": "Thrift Teacup",
+     "flavor": "50 cents. Matches nothing I own. Matches me.",
+     "stats": [
+      {
+       "name": "Charm",
+       "value": 10
+      },
+      {
+       "name": "Chips",
+       "value": 4
+      },
+      {
+       "name": "Steam",
+       "value": 8
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 1.1
     },
     {
      "key": "tote",
