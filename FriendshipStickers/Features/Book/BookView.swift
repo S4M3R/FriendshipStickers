@@ -15,8 +15,8 @@ struct BookView: View {
         return stickers.filter { $0.kind == kind }
     }
 
-    private let columns = [GridItem(.flexible(), spacing: Theme.Space.l),
-                           GridItem(.flexible(), spacing: Theme.Space.l)]
+    private let columns = [GridItem(.flexible(), spacing: Theme.Space.l, alignment: .top),
+                           GridItem(.flexible(), spacing: Theme.Space.l, alignment: .top)]
 
     var body: some View {
         NavigationStack {
