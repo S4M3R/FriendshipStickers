@@ -26,9 +26,13 @@ struct GetPackCard: View {
         HStack(spacing: Theme.Space.m) {
             ZStack {
                 Circle().fill(Theme.pinkMist).frame(width: 48, height: 48)
-                Image(systemName: "sparkles")
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundStyle(Theme.pinkDeep)
+                Image("GetPackIcon")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 44, height: 44)
+                    .saturation(enabled ? 1 : 0)
+                    .opacity(enabled ? 1 : 0.55)
+                    .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text("Get a new pack")
