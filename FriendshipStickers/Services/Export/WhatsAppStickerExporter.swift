@@ -50,8 +50,8 @@ enum WhatsAppStickerExporter {
 
         let pack: [String: Any] = [
             "identifier": "friendshipstickers.book",
-            "name": "Friendship Stickers",
-            "publisher": "Friendship Stickers",
+            "name": "Sticky Pals",
+            "publisher": "Sticky Pals",
             "tray_image": tray.base64EncodedString(),
             "ios_app_store_link": "",
             "android_play_store_link": "",

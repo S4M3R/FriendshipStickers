@@ -102,10 +102,8 @@ struct PackWrapperView: View {
 
     private var content: some View {
         VStack(spacing: Theme.Space.s) {
-            Text("Friendship Stickers")
-                .font(Theme.Fonts.caption).textCase(.uppercase).tracking(1)
-                .foregroundStyle(Theme.pinkInk.opacity(0.8))
-                .padding(.top, Self.tearY + Theme.Space.m)
+            StickyPalsWordmark(size: 22)
+                .padding(.top, Self.tearY + Theme.Space.s)
 
             Spacer(minLength: 0)
 

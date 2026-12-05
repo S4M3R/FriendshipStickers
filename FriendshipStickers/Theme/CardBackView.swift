@@ -59,19 +59,7 @@ struct CardBackView: View {
             }
             .frame(width: d, height: d)
 
-            VStack(spacing: 0) {
-                Text("FRIENDSHIP")
-                    .font(.system(size: w * 0.085, weight: .heavy, design: .rounded))
-                    .tracking(w * 0.008)
-                Text("STICKERS")
-                    .font(.system(size: w * 0.06, weight: .bold, design: .rounded))
-                    .tracking(w * 0.03)
-                    .opacity(0.85)
-            }
-            .foregroundStyle(Theme.stickerBorder)
-            .shadow(color: Theme.pinkInk.opacity(0.5), radius: 0, y: max(0.5, w * 0.006))
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
+            StickyPalsWordmark(size: w * 0.11)
         }
     }
 
