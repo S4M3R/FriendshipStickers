@@ -1,100 +1,83 @@
 import SwiftUI
 
-/// A card dealt from a pack. Face-down shows a pink patterned back; face-up shows
-/// StickerView + name + rarity capsule. Flips on Y (crossfade under Reduce Motion).
+/// A card dealt from a pack. Face-down shows the branded `CardBackView`; face-up shows the
+/// sticker in a recessed art window, name and rarity. Flips as a physical card (`FlipView`):
+/// thickness, lift, raking light. `spins` adds whole extra turns to the reveal (rarest card).
+/// Follows device tilt so gloss and foil move with the phone.
 struct PackCardView: View {
     static let width: CGFloat = 118
     static let height: CGFloat = 170
 
     let sticker: Sticker
     var faceUp: Bool
+    var spins: Int = 0
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let motion = MotionManager.shared
+
+    private var radius: CGFloat { Theme.Radius.card * 0.75 }
 
     var body: some View {
-        Group {
-            if reduceMotion {
-                ZStack {
-                    back.opacity(faceUp ? 0 : 1)
-                    front.opacity(faceUp ? 1 : 0)
-                }
-            } else {
-                Color.clear
-                    .modifier(FlipFaces(angle: faceUp ? 180 : 0, front: AnyView(front), back: AnyView(back)))
-            }
+        FlipView(angle: faceUp ? 180 + 360 * Double(spins) : 0,
+                 tilt: motion.isActive && !reduceMotion
+                    ? CGSize(width: motion.tilt.width * 0.6, height: motion.tilt.height * 0.6) : .zero,
+                 cornerRadius: radius, thickness: 3) {
+            CardBackView(cornerRadius: radius)
+        } back: {
+            front
         }
         .frame(width: Self.width, height: Self.height)
+        .onAppear { motion.start() }
+        .onDisappear { motion.stop() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(faceUp ? "\(sticker.name), \(sticker.rarity.label)" : "Face-down card")
     }
 
-    private var cardShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: Theme.Radius.card * 0.75, style: .continuous)
-    }
-
-    // MARK: Faces
-
-    private var back: some View {
-        cardShape
-            .fill(LinearGradient(colors: [Theme.pink, Theme.pinkDeep], startPoint: .top, endPoint: .bottom))
-            .overlay {
-                // Logo-ish repeating pattern
-                VStack(spacing: Theme.Space.m) {
-                    ForEach(0..<6, id: \.self) { row in
-                        HStack(spacing: Theme.Space.m) {
-                            ForEach(0..<5, id: \.self) { col in
-                                Image(systemName: (row + col).isMultiple(of: 2) ? "heart.fill" : "sparkle")
-                                    .font(.system(size: 10, weight: .bold))
-                                    .foregroundStyle(Theme.pinkMist.opacity(0.45))
-                            }
-                        }
-                        .offset(x: row.isMultiple(of: 2) ? 0 : 10)
-                    }
-                }
-                .clipShape(cardShape)
-            }
-            .overlay {
-                ZStack {
-                    Circle().fill(Theme.pinkMist).frame(width: 54, height: 54)
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 24, weight: .heavy))
-                        .foregroundStyle(Theme.pinkDeep)
-                }
-                .shadow(color: Theme.shadow, radius: 4, y: 2)
-            }
-            .overlay { cardShape.strokeBorder(Theme.stickerBorder, lineWidth: 4) }
-    }
-
     private var front: some View {
         let rarity = sticker.rarity
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return VStack(spacing: Theme.Space.xs) {
-            StickerView(sticker: sticker, size: 78)
-                .padding(.top, Theme.Space.s)
-            Spacer(minLength: 0)
+            artWindow(rarity)
             Text(sticker.name)
                 .font(Theme.Fonts.headline)
                 .foregroundStyle(Theme.pinkInk)
                 .multilineTextAlignment(.center)
-                .lineLimit(2).minimumScaleFactor(0.7)
-                .padding(.horizontal, Theme.Space.s)
+                .lineLimit(2).minimumScaleFactor(0.65)
+                .padding(.horizontal, Theme.Space.xs)
+            Spacer(minLength: 0)
             rarityCapsule(rarity)
-                .padding(.bottom, Theme.Space.s)
         }
-        .frame(width: Self.width, height: Self.height)
-        .background(cardShape.fill(Theme.pinkMist))
+        .padding(Theme.Space.s)
+        .modifier(CardSurface(fill: Theme.pinkMist, cornerRadius: radius))
         .overlay {
             if rarity.isShiny {
-                cardShape
-                    .fill(AngularGradient(colors: Theme.holoColors, center: .center))
+                HoloShimmer(intensity: rarity == .legendary ? 0.3 : 0.22)
                     .blendMode(.overlay)
-                    .opacity(0.45)
-                    .allowsHitTesting(false)
+                    .clipShape(shape)
             }
         }
-        .overlay {
-            cardShape.strokeBorder(rarity == .common ? Theme.stickerBorder : rarity.color,
-                                   lineWidth: rarity == .legendary ? 5 : 4)
-        }
+        .overlay(shape.strokeBorder(rarity == .common ? AnyShapeStyle(Theme.stickerBorder) : Theme.rarityStyle(rarity),
+                                    lineWidth: rarity == .legendary ? 5 : 4))
+    }
+
+    /// Sticker sitting in a printed, slightly recessed window.
+    private func artWindow(_ rarity: Rarity) -> some View {
+        let window = RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
+        return StickerView(sticker: sticker, size: 70)
+            .frame(maxWidth: .infinity)
+            .frame(height: 84)
+            .background {
+                window
+                    .fill(RadialGradient(colors: [Theme.pinkMist, rarity == .rare ? Theme.rareBlue.opacity(0.5) : Theme.pink],
+                                         center: .center, startRadius: 4, endRadius: 70))
+                    .overlay { Sunburst(rays: 18).opacity(0.25).clipShape(window) }
+            }
+            .overlay {
+                window.strokeBorder(
+                    LinearGradient(colors: [Theme.pinkInk.opacity(0.35), Theme.stickerBorder.opacity(0.9)],
+                                   startPoint: .top, endPoint: .bottom),
+                    lineWidth: 1.5)
+            }
     }
 
     @ViewBuilder
@@ -109,28 +92,5 @@ struct PackCardView: View {
         } else {
             label.background(Capsule().fill(rarity.color))
         }
-    }
-}
-
-/// Animatable Y-flip that swaps faces at 90°.
-private struct FlipFaces: ViewModifier, Animatable {
-    var angle: Double
-    let front: AnyView
-    let back: AnyView
-
-    var animatableData: Double {
-        get { angle }
-        set { angle = newValue }
-    }
-
-    func body(content: Content) -> some View {
-        ZStack {
-            if angle < 90 {
-                back
-            } else {
-                front.rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
-            }
-        }
-        .rotation3DEffect(.degrees(angle), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
     }
 }

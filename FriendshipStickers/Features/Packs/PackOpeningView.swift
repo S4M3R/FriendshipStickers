@@ -220,8 +220,8 @@ struct PackOpeningView: View {
         } else {
             offset = CGSize(width: 0, height: 20); angle = 0; scale = 0.85
         }
-        return PackCardView(sticker: sticker, faceUp: flipped.contains(i))
-            .shadow(color: Theme.shadow, radius: 10, y: 8)
+        // The card casts its own lift-aware shadow; the rarest does a 1½-turn reveal.
+        return PackCardView(sticker: sticker, faceUp: flipped.contains(i), spins: isRarest ? 1 : 0)
             .scaleEffect(scale)
             .rotationEffect(.degrees(angle))
             .offset(offset)
