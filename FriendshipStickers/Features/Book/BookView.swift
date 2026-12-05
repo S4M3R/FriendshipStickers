@@ -67,20 +67,8 @@ struct BookView: View {
                 .buttonStyle(BookPressStyle())
                 .accessibilityLabel("Profile, \(people.meName)")
             }
-            BookCover(highlights: highlights,
-                      progress: CollectionProgress(all: allStickers),
-                      shiny: stickers.filter { $0.rarity.isShiny }.count)
         }
         .padding(.top, Theme.Space.l)
-    }
-
-    /// Up to 5 collected stickers for the cover: rarest first, then newest; one per original.
-    private var highlights: [Sticker] {
-        var seen = Set<UUID>()
-        let unique = stickers.filter { seen.insert($0.collectibleKey).inserted }
-        return Array(unique.sorted { a, b in
-            a.rarity != b.rarity ? a.rarity > b.rarity : a.createdAt > b.createdAt
-        }.prefix(5))
     }
 }
 
