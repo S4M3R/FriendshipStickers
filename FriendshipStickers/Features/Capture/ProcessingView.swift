@@ -9,20 +9,22 @@ struct ProcessingView: View {
     /// When set, the photo is drawn by the caller (the flying capture card) and this view only
     /// reserves its landing slot via `matchedGeometryEffect(id: CaptureCard.slotID, in:)`.
     var cardSlot: Namespace.ID? = nil
+    /// Stops every clock-driven effect (the reveal covers this screen; no point rendering it).
+    var isPaused = false
 
     @State private var startedAt: Date?
 
     var body: some View {
         VStack(spacing: Theme.Space.xxl) {
             ZStack {
-                ProcessingStage(cardSize: CaptureCard.slotSize, startedAt: startedAt)
+                ProcessingStage(cardSize: CaptureCard.slotSize, startedAt: startedAt, isPaused: isPaused)
 
                 if let cardSlot {
                     Color.clear
                         .frame(width: CaptureCard.slotSize.width, height: CaptureCard.slotSize.height)
                         .matchedGeometryEffect(id: CaptureCard.slotID, in: cardSlot)
                 } else if let photo {
-                    CaptureCard(image: photo, isCard: true)
+                    CaptureCard(image: photo, isCard: true, isPaused: isPaused)
                         .frame(width: CaptureCard.slotSize.width, height: CaptureCard.slotSize.height)
                         .rotationEffect(.degrees(-6))
                 }
@@ -36,7 +38,7 @@ struct ProcessingView: View {
                     .multilineTextAlignment(.center)
                     .contentTransition(.opacity)
                     .animation(.easeInOut(duration: 0.3), value: stage)
-                ProcessingDots()
+                ProcessingDots(isPaused: isPaused)
                 Text("Hold tight, this takes a few seconds")
                     .font(Theme.Fonts.body)
                     .foregroundStyle(Theme.inkSecondary)
