@@ -119,7 +119,15 @@ struct PackSceneView: UIViewRepresentable {
             scene.rootNode.addChildNode(cameraNode)
 
             scene.lightingEnvironment.contents = PackStudioEnvironment.image
-            scene.lightingEnvironment.intensity = 0.75
+            scene.lightingEnvironment.intensity = 0.9
+
+            // Soft fill so no tilt angle ever leaves the wrapper in shadow.
+            let fill = SCNNode()
+            fill.light = SCNLight()
+            fill.light?.type = .ambient
+            fill.light?.intensity = 250
+            fill.light?.color = UIColor(Theme.stickerBorder)
+            scene.rootNode.addChildNode(fill)
 
             let key = SCNNode()
             key.light = SCNLight()

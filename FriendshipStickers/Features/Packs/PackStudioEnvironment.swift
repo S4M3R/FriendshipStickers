@@ -10,9 +10,11 @@ enum PackStudioEnvironment {
         let size = CGSize(width: 1024, height: 512)
         return UIGraphicsImageRenderer(size: size).image { ctx in
             let cg = ctx.cgContext
-            let colors = [UIColor(Theme.pink).cgColor,
-                          UIColor(Theme.pinkDeep).cgColor,
-                          UIColor(Theme.pinkInk).cgColor] as CFArray
+            // Bright all the way down: a dark floor made packs look grey/shadowed whenever
+            // the phone tilted them toward it.
+            let colors = [UIColor(Theme.pinkMist).cgColor,
+                          UIColor(Theme.pink).cgColor,
+                          UIColor(Theme.pinkSoft).cgColor] as CFArray
             if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
                                          colors: colors, locations: [0, 0.5, 1]) {
                 cg.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
