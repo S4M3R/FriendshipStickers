@@ -6,6 +6,7 @@ struct MyPackDetailView: View {
     let pack: Pack
 
     @State private var opening = false
+    @State private var selected: Sticker?
 
     private let columns = [GridItem(.flexible(), spacing: Theme.Space.l, alignment: .top),
                            GridItem(.flexible(), spacing: Theme.Space.l, alignment: .top)]
@@ -29,15 +30,21 @@ struct MyPackDetailView: View {
                 } else {
                     LazyVGrid(columns: columns, spacing: Theme.Space.xl) {
                         ForEach(Array(stickers.enumerated()), id: \.element.id) { index, sticker in
-                            VStack(spacing: Theme.Space.s) {
-                                StickerView(sticker: sticker, size: 140, animatesEffects: false) // grid: still foil, no per-cell motion
-                                    .rotationEffect(.degrees(restingTilt(index)))
-                                Text(sticker.name)
-                                    .font(Theme.Fonts.headline)
-                                    .foregroundStyle(Theme.pinkInk)
-                                    .lineLimit(1)
-                                RarityBadge(rarity: sticker.rarity)
+                            Button {
+                                PackHaptics.selection()
+                                selected = sticker
+                            } label: {
+                                VStack(spacing: Theme.Space.s) {
+                                    StickerView(sticker: sticker, size: 140, animatesEffects: false) // grid: still foil, no per-cell motion
+                                        .rotationEffect(.degrees(restingTilt(index)))
+                                    Text(sticker.name)
+                                        .font(Theme.Fonts.headline)
+                                        .foregroundStyle(Theme.pinkInk)
+                                        .lineLimit(1)
+                                    RarityBadge(rarity: sticker.rarity)
+                                }
                             }
+                            .buttonStyle(BookPressStyle())
                         }
                     }
                     .padding(.horizontal, Theme.Space.l)
@@ -50,6 +57,9 @@ struct MyPackDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(isPresented: $opening) {
             PackOpeningView(pack: pack)
+        }
+        .sheet(item: $selected) { sticker in
+            StickerDetailView(sticker: sticker)
         }
     }
 
