@@ -64,7 +64,7 @@ struct CaptureView: View {
                     .matchedGeometryEffect(id: cardLanded ? CaptureCard.slotID : CaptureCard.fullID,
                                            in: cardSpace, isSource: false)
                     .scaleEffect(cardLanded && !cardSettled ? 1.1 : 1)
-                    .rotationEffect(.degrees(cardLanded ? -6 : 0))
+                    .rotationEffect(.degrees(cardLanded ? ProcessingView.tilt : 0))
                     .opacity(cardVisible ? 1 : 0)
                     .allowsHitTesting(false)
             }
@@ -100,7 +100,7 @@ struct CaptureView: View {
         }
         .onChange(of: showReveal) { _, shown in
             guard shown else { return }
-            // After the cover has slid up, stop the float/scan/glitter clocks running underneath.
+            // After the cover has slid up, stop the breathing/shine loops running underneath.
             Task {
                 try? await Task.sleep(for: .milliseconds(700))
                 if showReveal { processingPaused = true }

@@ -1,25 +1,29 @@
 import SwiftUI
 
-/// Three pink dots hopping in sequence under the stage title. Reduce Motion: they fade instead.
+/// Three pink dots hopping in sequence under the stage title. Plain implicit offset animations
+/// with staggered delays (no per-frame clock). Reduce Motion: they pulse opacity instead.
 struct ProcessingDots: View {
     var isPaused = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hop = false
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: nil, paused: isPaused)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            HStack(spacing: Theme.Space.s) {
-                ForEach(0..<3, id: \.self) { i in
-                    let phase = max(0, sin((t * 2 * .pi / 1.2) - Double(i) * 0.9))
-                    Circle()
-                        .fill(Theme.pinkDeep)
-                        .frame(width: 7, height: 7)
-                        .offset(y: reduceMotion ? 0 : -6 * phase)
-                        .opacity(0.45 + 0.55 * phase)
-                }
+        HStack(spacing: Theme.Space.s) {
+            ForEach(0..<3, id: \.self) { i in
+                Circle()
+                    .fill(Theme.pinkDeep)
+                    .frame(width: 7, height: 7)
+                    .offset(y: hop && !reduceMotion ? -6 : 0)
+                    .opacity(hop ? 1 : 0.45)
+                    .animation(hop
+                               ? .easeInOut(duration: 0.42).repeatForever(autoreverses: true).delay(Double(i) * 0.14)
+                               : nil,
+                               value: hop)
             }
-            .frame(height: 14)
         }
+        .frame(height: 14)
         .accessibilityHidden(true)
+        .onAppear { hop = !isPaused }
+        .onChange(of: isPaused) { _, paused in hop = !paused }
     }
 }

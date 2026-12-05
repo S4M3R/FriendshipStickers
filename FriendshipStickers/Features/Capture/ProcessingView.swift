@@ -1,23 +1,29 @@
 import SwiftUI
 
-/// "Make sticker" processing state: the captured photo floats as a physical card (perspective sway,
-/// device tilt, thickness, raking gloss) over a breathing glow and contact shadow, while a holo scan
-/// sweeps it and its die-cut line breathes. Reduce Motion: still card, soft holo fade.
+/// "Make sticker" processing state: the captured photo sits as a slightly tilted sticker card on a
+/// static soft pink shadow, gently breathing with a shine sliding across (see `CaptureCard`), above
+/// the crossfading stage title and hopping dots. Deliberately cheap: no clocks, 3D or motion.
 struct ProcessingView: View {
     var photo: UIImage?
     var stage: String
     /// When set, the photo is drawn by the caller (the flying capture card) and this view only
     /// reserves its landing slot via `matchedGeometryEffect(id: CaptureCard.slotID, in:)`.
     var cardSlot: Namespace.ID? = nil
-    /// Stops every clock-driven effect (the reveal covers this screen; no point rendering it).
+    /// Stops the loops (the reveal covers this screen; no point rendering it).
     var isPaused = false
 
-    @State private var startedAt: Date?
+    static let tilt: Double = -4
 
     var body: some View {
         VStack(spacing: Theme.Space.xxl) {
             ZStack {
-                ProcessingStage(cardSize: CaptureCard.slotSize, startedAt: startedAt, isPaused: isPaused)
+                // Static shadow: rendered once, never animated.
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.pinkDeep.opacity(0.45))
+                    .frame(width: CaptureCard.slotSize.width, height: CaptureCard.slotSize.height)
+                    .blur(radius: 14)
+                    .offset(y: 12)
+                    .rotationEffect(.degrees(Self.tilt))
 
                 if let cardSlot {
                     Color.clear
@@ -26,10 +32,10 @@ struct ProcessingView: View {
                 } else if let photo {
                     CaptureCard(image: photo, isCard: true, isPaused: isPaused)
                         .frame(width: CaptureCard.slotSize.width, height: CaptureCard.slotSize.height)
-                        .rotationEffect(.degrees(-6))
+                        .rotationEffect(.degrees(Self.tilt))
                 }
             }
-            .frame(width: 300, height: 320)
+            .frame(width: 300, height: 300)
 
             VStack(spacing: Theme.Space.s) {
                 Text(stage)
@@ -46,10 +52,5 @@ struct ProcessingView: View {
         }
         .padding(Theme.Space.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onAppear {
-            startedAt = .now
-            MotionManager.shared.start()
-        }
-        .onDisappear { MotionManager.shared.stop() }
     }
 }
