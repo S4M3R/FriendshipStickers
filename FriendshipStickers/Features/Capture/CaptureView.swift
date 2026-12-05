@@ -120,17 +120,6 @@ struct CaptureView: View {
 
     private var controls: some View {
         VStack(spacing: Theme.Space.l) {
-            HStack {
-                Text("Snap anything")
-                    .font(Theme.Fonts.headline)
-                    .foregroundStyle(Theme.pinkInk)
-                    .padding(.vertical, Theme.Space.s)
-                    .padding(.horizontal, Theme.Space.l)
-                    .background(Capsule().fill(Theme.pinkMist.opacity(0.92)))
-                    .shadow(color: Theme.shadow, radius: 6, y: 3)
-                Spacer()
-            }
-
             Spacer(minLength: 0)
             statusMessage
             Spacer(minLength: 0)
