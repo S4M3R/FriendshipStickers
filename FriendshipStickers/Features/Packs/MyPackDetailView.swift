@@ -1,13 +1,18 @@
 import SwiftUI
 
-/// Grid of the stickers inside one of the user's own packs.
+/// One of the user's own packs: sealed stickers stay face-down (just a count and an Open
+/// button that runs the rip/fan-out reveal); opened ones are shown in a grid.
 struct MyPackDetailView: View {
     let pack: Pack
+
+    @State private var opening = false
 
     private let columns = [GridItem(.flexible(), spacing: Theme.Space.l, alignment: .top),
                            GridItem(.flexible(), spacing: Theme.Space.l, alignment: .top)]
 
-    private var stickers: [Sticker] { pack.stickers.sorted { $0.createdAt > $1.createdAt } }
+    private var stickers: [Sticker] {
+        pack.stickers.filter(\.inBook).sorted { $0.createdAt > $1.createdAt }
+    }
 
     var body: some View {
         ScrollView {
@@ -15,8 +20,10 @@ struct MyPackDetailView: View {
                 MiniPackView(pack: pack, width: 120)
                     .padding(.top, Theme.Space.s)
 
+                if pack.sealedCount > 0 { sealedBanner }
+
                 if stickers.isEmpty {
-                    Text("No stickers yet")
+                    Text(pack.sealedCount > 0 ? "Open it to reveal what's inside" : "No stickers yet")
                         .font(Theme.Fonts.body)
                         .foregroundStyle(Theme.inkSecondary)
                 } else {
@@ -41,6 +48,32 @@ struct MyPackDetailView: View {
         .background(Theme.background.ignoresSafeArea())
         .navigationTitle(pack.title)
         .navigationBarTitleDisplayMode(.inline)
+        .fullScreenCover(isPresented: $opening) {
+            PackOpeningView(pack: pack)
+        }
+    }
+
+    private var sealedBanner: some View {
+        VStack(spacing: Theme.Space.m) {
+            Label("\(pack.sealedCount) sealed sticker\(pack.sealedCount == 1 ? "" : "s")",
+                  systemImage: "lock.fill")
+                .font(Theme.Fonts.headline)
+                .foregroundStyle(Theme.pinkInk)
+            Button {
+                PackHaptics.selection()
+                opening = true
+            } label: {
+                Label("Open pack", systemImage: "gift.fill")
+            }
+            .buttonStyle(PinkButtonStyle())
+        }
+        .padding(Theme.Space.l)
+        .frame(maxWidth: .infinity)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .fill(Theme.pinkSoft)
+        )
+        .padding(.horizontal, Theme.Space.l)
     }
 
     /// Small deterministic hand-placed tilt (DESIGN.md: -4°…+4°).

@@ -32,7 +32,9 @@ struct PackOpeningView: View {
 
     init(pack: Pack) {
         self.pack = pack
-        _cards = State(initialValue: pack.revealOrder)
+        // Only the sealed stickers (the user's own packs keep already-opened ones inside too).
+        let sealed = pack.revealOrder.filter { !$0.inBook }
+        _cards = State(initialValue: sealed.isEmpty ? pack.revealOrder : sealed)
     }
 
     private let W = PackWrapperView.width
@@ -75,7 +77,7 @@ struct PackOpeningView: View {
                 if phase == .done, let rarest {
                     Text("\(rarest.rarity.label) pull!")
                 } else {
-                    Text("\(pack.fromFriend) sent you a pack!")
+                    Text(pack.isMine ? "Open \(pack.title)" : "\(pack.fromFriend) sent you a pack!")
                 }
             }
             .font(Theme.Fonts.display)
@@ -357,8 +359,9 @@ struct PackOpeningView: View {
     }
 
     private func addToBook() {
-        for s in pack.stickers { s.inBook = true }
-        pack.opened = true
+        for s in cards { s.inBook = true }
+        // The user's own packs stay around and become openable again when new stickers are sealed in.
+        if !pack.isMine { pack.opened = true }
         try? modelContext.save()
         PackHaptics.impact(.medium)
         dismiss()

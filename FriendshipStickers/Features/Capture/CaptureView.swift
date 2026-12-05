@@ -368,6 +368,7 @@ struct CaptureView: View {
     private func makeSticker(from photo: UIImage) async {
         let draft = await pipeline.make(photo: photo, kind: .thing, story: "", style: style)
         let sticker = draft.makeSticker(createdBy: "You")
+        sticker.inBook = false  // sealed: it only reaches the Book when its pack is opened
         modelContext.insert(sticker)
         try? modelContext.save()
         madeSticker = sticker

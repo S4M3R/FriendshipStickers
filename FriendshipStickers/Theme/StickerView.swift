@@ -14,9 +14,13 @@ struct StickerView: View {
     /// Set false for grids: rarity effects are drawn as a still frame (no device motion, no
     /// per-frame timelines), so dozens of cells cost nothing while idle.
     var animatesEffects: Bool = true
+    /// Set true to draw the sticker as if common (no foil, gold ring or sparkles) so a freshly
+    /// made sticker doesn't give its secret rarity away before it's pulled from a pack.
+    var hidesRarity: Bool = false
 
     init(sticker: Sticker, size: CGFloat = 160, tilt: CGSize? = nil, showsEffects: Bool = true,
-         animatesEffects: Bool = true) {
+         animatesEffects: Bool = true, hidesRarity: Bool = false) {
+        self.hidesRarity = hidesRarity
         self.sticker = sticker
         self.size = size
         self.tilt = tilt
@@ -27,7 +31,7 @@ struct StickerView: View {
     var body: some View {
         // Decoded at (roughly) display size, not the stored 1-2k px PNG.
         let image = StickerImageCache.image(for: sticker, pointSize: size)
-        let rarity = sticker.rarity
+        let rarity: Rarity = hidesRarity ? .common : sticker.rarity
 
         art(image)
             .overlay { gloss.mask { silhouette(image) }.allowsHitTesting(false) }
@@ -58,7 +62,7 @@ struct StickerView: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(sticker.name), \(rarity.label) sticker")
+            .accessibilityLabel(hidesRarity ? "\(sticker.name) sticker" : "\(sticker.name), \(rarity.label) sticker")
     }
 
     // MARK: Layers

@@ -10,7 +10,7 @@ struct RootTabView: View {
             BookView()
                 .tabItem { Label("Book", systemImage: "book.closed.fill") }
                 .tag(AppTab.book)
-            CaptureView(onFinished: { tab = .book })
+            CaptureView(onFinished: { tab = .packs })
                 .tabItem { Label("Make", systemImage: "camera.fill") }
                 .tag(AppTab.make)
             PacksView()

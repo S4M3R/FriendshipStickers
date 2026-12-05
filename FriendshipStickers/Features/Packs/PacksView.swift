@@ -5,7 +5,7 @@ import SwiftData
 /// "Get a new pack" button, the user's own packs, and a small opened-history row.
 struct PacksView: View {
     @Environment(\.modelContext) private var modelContext
-    // Friends' gift packs only; the user's own packs (isMine) are never openable.
+    // Friends' gift packs only; the user's own packs (isMine) open from the "My packs" row.
     @Query(filter: #Predicate<Pack> { !$0.opened && !$0.isMine }, sort: \Pack.createdAt, order: .reverse)
     private var packs: [Pack]
     @Query(filter: #Predicate<Pack> { $0.opened && !$0.isMine }, sort: \Pack.createdAt, order: .reverse)
@@ -35,7 +35,7 @@ struct PacksView: View {
                         .foregroundStyle(Theme.pinkDeep)
                         .frame(maxWidth: .infinity)
                     }
-                    if !myPacks.isEmpty { MyPacksSection(packs: myPacks) }
+                    if !myPacks.isEmpty { MyPacksSection(packs: myPacks, onOpen: { openingPack = $0 }) }
                     if !openedPacks.isEmpty { history }
                 }
                 .padding(.vertical, Theme.Space.l)

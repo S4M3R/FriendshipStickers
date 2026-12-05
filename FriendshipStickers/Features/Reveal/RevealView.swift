@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// Peel → rise → drop/land reveal for a freshly made sticker (DESIGN.md motion spec, ≤2.5s).
-/// Presented full screen by the capture flow. "Add to a pack" opens the mandatory pack chooser;
-/// once a pack is picked the sticker drops into it and `onDone` is called.
+/// Presented full screen by the capture flow. Rarity is rolled but kept secret here (neutral pink
+/// treatment for every sticker); it's revealed when the pack is opened. "Seal in a pack" opens the
+/// mandatory pack chooser; once a pack is picked the sticker drops into it sealed and `onDone` is called.
 struct RevealView: View {
     let sticker: Sticker
     var onDone: () -> Void
@@ -17,7 +18,7 @@ struct RevealView: View {
     @State private var lift: CGFloat = 0
     @State private var squash: CGFloat = 1
     @State private var glow = false
-    // Info stagger: 1 name, 2 badge, 3 flavor, 4 stats, 5 button
+    // Info stagger: 1 name, 2 kind, 3 flavor, 4 (spare), 5 button
     @State private var step = 0
     // Haptic / effect triggers
     @State private var peelTick = 0
@@ -40,7 +41,7 @@ struct RevealView: View {
 
                 ZStack {
                     SparkleBurst(trigger: burstTick, radius: stickerSize * 0.85)
-                    StickerView(sticker: sticker, size: stickerSize)
+                    StickerView(sticker: sticker, size: stickerSize, hidesRarity: true)
                         .scaleEffect(x: 1 + (1 - squash) * 0.6, y: squash, anchor: .bottom)
                         .rotation3DEffect(.degrees(curl), axis: (x: 1, y: -1, z: 0),
                                           anchor: .bottomLeading, perspective: 0.5)
@@ -61,13 +62,10 @@ struct RevealView: View {
                         .lineLimit(2)
                         .modifier(StaggerIn(visible: step >= 1))
 
-                    HStack(spacing: Theme.Space.s) {
-                        RarityBadge(rarity: sticker.rarity)
-                        Label(sticker.kind.label, systemImage: sticker.kind.symbol)
-                            .font(Theme.Fonts.caption)
-                            .foregroundStyle(Theme.inkSecondary)
-                    }
-                    .modifier(StaggerIn(visible: step >= 2))
+                    Label(sticker.kind.label, systemImage: sticker.kind.symbol)
+                        .font(Theme.Fonts.caption)
+                        .foregroundStyle(Theme.inkSecondary)
+                        .modifier(StaggerIn(visible: step >= 2))
 
                     Text(sticker.flavor)
                         .font(Theme.Fonts.flavor)
@@ -86,15 +84,20 @@ struct RevealView: View {
                     VStack(spacing: Theme.Space.xs) {
                         MiniPackView(pack: chosenPack, width: 96)
                             .scaleEffect(x: packBump ? 1.08 : 1, y: packBump ? 0.94 : 1, anchor: .bottom)
-                        Text("Added to \(chosenPack.title)")
+                        Text("Sealed in \(chosenPack.title)")
                             .font(Theme.Fonts.headline)
                             .foregroundStyle(Theme.pinkInk)
+                            .multilineTextAlignment(.center)
+                        Text("Open it in Packs to see its rarity!")
+                            .font(Theme.Fonts.body)
+                            .foregroundStyle(Theme.inkSecondary)
+                            .multilineTextAlignment(.center)
                     }
                     .padding(.bottom, Theme.Space.l)
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
                 } else {
                     Button { showChooser = true } label: {
-                        Label("Add to a pack", systemImage: "shippingbox.fill")
+                        Label("Seal in a pack", systemImage: "shippingbox.fill")
                     }
                     .buttonStyle(PinkButtonStyle())
                     .padding(.horizontal, Theme.Space.xl)
@@ -112,7 +115,7 @@ struct RevealView: View {
             ZStack {
                 Theme.background
                 // Glow lives in the background so its fixed size can't widen the layout.
-                RadialGradient(colors: [sticker.rarity.color.opacity(0.55), .clear],
+                RadialGradient(colors: [Theme.pink.opacity(0.55), .clear],
                                center: .center, startRadius: 10, endRadius: 260)
                     .frame(width: 520, height: 520)
                     .scaleEffect(glow ? 1 : 0.6)
@@ -129,10 +132,10 @@ struct RevealView: View {
         .task { await runSequence() }
     }
 
-    /// Files the sticker into `pack` (it stays in the book), then plays the drop-into-pack beat.
+    /// Seals the sticker into `pack` (not in the Book until the pack is opened), then plays the drop beat.
     private func choose(_ pack: Pack) {
         sticker.pack = pack
-        sticker.inBook = true
+        sticker.inBook = false
         try? modelContext.save()
         showChooser = false
         Task { await dropIntoPack(pack) }
@@ -144,7 +147,7 @@ struct RevealView: View {
         if reduceMotion {
             withAnimation(.easeInOut(duration: 0.3)) { chosenPack = pack; dropping = true }
             packTick += 1
-            try? await Task.sleep(for: .milliseconds(700))
+            try? await Task.sleep(for: .milliseconds(1400))
             onDone()
             return
         }
@@ -156,19 +159,17 @@ struct RevealView: View {
         withAnimation(Theme.MotionExtra.squash) { packBump = true }
         try? await Task.sleep(for: .milliseconds(110))
         withAnimation(Theme.Motion.drop) { packBump = false }
-        try? await Task.sleep(for: .milliseconds(650))
+        try? await Task.sleep(for: .milliseconds(1400)) // time to read "Sealed in…"
         onDone()
     }
 
     @MainActor
     private func runSequence() async {
-        let shiny = sticker.rarity.isShiny
-
         if reduceMotion {
             curl = 0; scale = 1
             withAnimation(.easeInOut(duration: 0.4)) { appeared = true; glow = true }
             landTick += 1
-            if shiny { successTick += 1 }
+            successTick += 1 // same for every sticker: rarity stays secret
             try? await Task.sleep(for: .milliseconds(300))
             withAnimation(.easeInOut(duration: 0.4)) { step = 5 }
             return
@@ -188,7 +189,7 @@ struct RevealView: View {
         withAnimation(Theme.Motion.drop) { lift = 0; scale = 1 }
         try? await Task.sleep(for: .milliseconds(150))
         landTick += 1
-        if shiny { successTick += 1; burstTick += 1 }
+        successTick += 1; burstTick += 1 // neutral for everyone; rarity stays secret
         withAnimation(.easeOut(duration: 0.5)) { glow = true }
         withAnimation(Theme.MotionExtra.squash) { squash = 0.92 }
         try? await Task.sleep(for: .milliseconds(90))

@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Mandatory "put it in a pack" step after a reveal. Lists the user's own packs; with none,
+/// Mandatory "seal it in a pack" step after a reveal (rarity stays secret until the pack is opened). Lists the user's own packs; with none,
 /// it opens straight on the create form. Not dismissable until a pack is chosen.
 struct PackChooserSheet: View {
     let sticker: Sticker
@@ -50,7 +50,7 @@ struct PackChooserSheet: View {
     private var list: some View {
         ScrollView {
             VStack(spacing: Theme.Space.m) {
-                Text("Pick a pack for \(sticker.name)")
+                Text("Pick a pack to seal \(sticker.name) in")
                     .font(Theme.Fonts.body)
                     .foregroundStyle(Theme.inkSecondary)
                     .multilineTextAlignment(.center)
@@ -130,14 +130,14 @@ struct PackChooserSheet: View {
 
     private var createForm: some View {
         VStack(spacing: Theme.Space.l) {
-            StickerView(sticker: sticker, size: 110, showsEffects: false)
+            StickerView(sticker: sticker, size: 110, showsEffects: false, hidesRarity: true)
                 .rotationEffect(.degrees(-4))
                 .padding(.top, Theme.Space.l)
 
             Text(myPacks.isEmpty ? "Create your first pack" : "New pack")
                 .font(Theme.Fonts.title)
                 .foregroundStyle(Theme.pinkInk)
-            Text("Every sticker lives in a pack. Name it after a crew, a trip, a vibe.")
+            Text("Every sticker gets sealed in a pack. Name it after a crew, a trip, a vibe.")
                 .font(Theme.Fonts.body)
                 .foregroundStyle(Theme.inkSecondary)
                 .multilineTextAlignment(.center)
