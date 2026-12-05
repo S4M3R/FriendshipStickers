@@ -4,6 +4,9 @@ import SwiftUI
 struct ProcessingView: View {
     var photo: UIImage?
     var stage: String
+    /// When set, the photo is drawn by the caller (the flying capture card) and this view only
+    /// reserves its landing slot via `matchedGeometryEffect(id: CaptureCard.slotID, in:)`.
+    var cardSlot: Namespace.ID? = nil
 
     @State private var pulse = false
     @State private var spin = false
@@ -23,7 +26,11 @@ struct ProcessingView: View {
                     .scaleEffect(reduceMotion ? 1 : (pulse ? 1.0 : 0.88))
                     .shadow(color: Theme.shadow, radius: 8, y: 6)
 
-                if let photo {
+                if let cardSlot {
+                    Color.clear
+                        .frame(width: CaptureCard.slotSize.width, height: CaptureCard.slotSize.height)
+                        .matchedGeometryEffect(id: CaptureCard.slotID, in: cardSlot)
+                } else if let photo {
                     Image(uiImage: photo)
                         .resizable()
                         .scaledToFill()

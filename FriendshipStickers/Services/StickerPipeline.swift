@@ -44,8 +44,12 @@ final class StickerPipeline {
         async let styledTask: UIImage? = remote
             ? Self.remoteStyle(image: editInput, kind: kind, style: style, budget: remoteBudget)
             : nil
+        // Small JPEG of the original shot so the card text can riff on the photo (no story needed).
+        let visionJPEG = Secrets.openAI == nil ? nil : await Task.detached(priority: .userInitiated) {
+            OpenAIService.visionJPEG(photo)
+        }.value
         async let textTask: StickerText = Self.cardText(kind: kind, story: story, placeName: placeName,
-                                                       budget: remoteBudget)
+                                                       photoJPEG: visionJPEG, budget: remoteBudget)
 
         let text = await textTask
         stage = "Writing the card"
@@ -98,7 +102,7 @@ final class StickerPipeline {
 
     /// Place lore (short budget) feeding OpenAI, with local fallback. Never fails.
     nonisolated private static func cardText(kind: StickerKind, story: String, placeName: String,
-                                             budget: TimeInterval) async -> StickerText {
+                                             photoJPEG: Data?, budget: TimeInterval) async -> StickerText {
         let start = Date()
         var context: PlaceContext?
         if kind == .place {
@@ -109,12 +113,13 @@ final class StickerPipeline {
         let remaining = budget - Date().timeIntervalSince(start)
         let lore = context
         var text = await withTimeout(seconds: min(OpenAIService.timeout, remaining)) {
-            await OpenAIService.writeCard(kind: kind, story: story, placeName: placeName, placeContext: lore)
+            await OpenAIService.writeCard(kind: kind, story: story, placeName: placeName, placeContext: lore,
+                                       photoJPEG: photoJPEG)
         } ?? FallbackTextGenerator.make(kind: kind, story: story, placeName: placeName, placeContext: lore)
 
         switch kind {
         case .friend:
-            // Spec: friend rarity is random, weighted by the story.
+            // Spec: friend rarity is random, weighted by the story (flat weights when there's none).
             text.rarity = FallbackTextGenerator.friendRarity(story: story)
         case .place:
             // Rarity follows how hidden the spot is.

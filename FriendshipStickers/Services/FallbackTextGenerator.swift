@@ -10,11 +10,20 @@ enum FallbackTextGenerator {
     ]
     private static let friendTitles = ["Captain", "Spicy", "Lil", "Chaotic", "Sir", "Sparkly", "Turbo", "Cosmic"]
     private static let placeTitles = ["Secret", "Cozy", "The Pink", "Hidden", "Lil", "Dreamy"]
+    /// Nicknames for when there's no story to mine a name from.
+    private static let friendNouns = [
+        "Bestie", "Sparkle", "Glitterbug", "Sunbeam", "Gremlin", "Cupcake", "Legend",
+        "Bean", "Disco", "Pickle", "Comet", "Marshmallow", "Noodle", "Bubblegum",
+    ]
     private static let friendFlavors = [
         "Certified bestie. Handle with glitter.",
         "Shows up late, leaves legendary.",
         "Main character energy, side quest expert.",
         "Ten out of ten would group chat again.",
+        "Caught in 4K being iconic.",
+        "Powered by snacks and pure vibes.",
+        "Rare spawn. Do not let them despawn.",
+        "Reply speed: instant. Gossip: premium.",
     ]
     private static let placeFlavors = [
         "A spot worth the detour.",
@@ -41,8 +50,10 @@ enum FallbackTextGenerator {
         let properName = rawWords.dropFirst().first { $0.first?.isUppercase == true && $0.count > 2 }
             ?? rawWords.first { $0.first?.isUppercase == true && $0.count > 2 && !stopwords.contains($0.lowercased()) }
         let keyword = words.max { $0.count < $1.count }
-        let subject = properName ?? keyword?.capitalized ?? "Bestie"
-        let name = "\(friendTitles.randomElement()!) \(subject)"
+        let subject = properName ?? keyword?.capitalized ?? friendNouns.randomElement()!
+        var title = friendTitles.randomElement()!
+        if title == subject { title = "Lil" }
+        let name = "\(title) \(subject)"
 
         let flavor = story.isEmpty ? friendFlavors.randomElement()! : clip(story)
         let excite = story.filter { $0 == "!" }.count
@@ -58,7 +69,11 @@ enum FallbackTextGenerator {
     }
 
     /// Random, weighted by the story: longer, louder stories skew rarer.
+    /// No story -> a flat mostly-common roll (50/30/14/6) so every snap still has a shot at a shiny.
     static func friendRarity(story: String) -> Rarity {
+        if story.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return weightedPick([(.common, 50), (.rare, 30), (.holo, 14), (.legendary, 6)])
+        }
         let bonus = min(Double(story.count) / 40, 2)
             + Double(min(story.filter { $0 == "!" }.count, 3)) * 0.7
             + (story.unicodeScalars.contains { $0.properties.isEmoji && $0.value > 0x2000 } ? 0.7 : 0)

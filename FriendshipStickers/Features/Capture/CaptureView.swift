@@ -2,268 +2,361 @@ import PhotosUI
 import SwiftData
 import SwiftUI
 
-/// Capture flow: Friend/Place toggle -> photo (camera or library) -> story -> processing -> Reveal.
+/// Make tab: live camera opens immediately -> pick a style -> shutter (or library photo)
+/// -> the frozen shot shrinks into a tilted sticker card and drops into processing -> Reveal.
+/// Friend stickers only for now (no story); place code paths stay in Services/Models.
 struct CaptureView: View {
     var onFinished: () -> Void
 
-    private enum Step { case pick, story, processing }
+    private enum Phase { case camera, processing }
 
     @Environment(\.modelContext) private var modelContext
-    @State private var pipeline = StickerPipeline()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openURL) private var openURL
 
-    @State private var step: Step = .pick
-    @State private var kind: StickerKind = .friend
-    @State private var photo: UIImage?
-    @State private var story = ""
-    @State private var placeName = ""
+    @State private var pipeline = StickerPipeline()
+    @State private var camera = CameraController()
+
+    @State private var phase: Phase = .camera
     @State private var style: StickerStyle = .pinkGloss
+    @State private var isVisible = false
+    @State private var isShooting = false
+
+    // Capture animation
+    @State private var frozen: UIImage?
+    @State private var cardLanded = false
+    @State private var cardSettled = false
+    @State private var cardVisible = true
+    @State private var flash: Double = 0
+    @State private var shutterPressed = false
+    @State private var shutterCount = 0
+    @State private var landCount = 0
+    @Namespace private var cardSpace
 
     @State private var libraryItem: PhotosPickerItem?
-    @State private var showCamera = false
     @State private var madeSticker: Sticker?
     @State private var showReveal = false
     @State private var madeCount = 0
-    @FocusState private var focused: Bool
 
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            switch step {
-            case .pick: pickStep.transition(.opacity)
-            case .story: storyStep.transition(.opacity)
-            case .processing:
-                ProcessingView(photo: photo, stage: pipeline.stage).transition(.opacity)
+
+            // Full-bleed media + the full-screen anchor the card flies from.
+            ZStack {
+                if phase == .camera, camera.status == .ready {
+                    CameraPreview(session: camera.session)
+                        .transition(.opacity)
+                }
+                Color.clear.matchedGeometryEffect(id: CaptureCard.fullID, in: cardSpace)
+            }
+            .ignoresSafeArea()
+
+            if phase == .processing {
+                ProcessingView(photo: frozen, stage: pipeline.stage, cardSlot: cardSpace)
+                    .transition(.opacity)
+            }
+
+            if let frozen {
+                CaptureCard(image: frozen, isCard: cardLanded)
+                    .matchedGeometryEffect(id: cardLanded ? CaptureCard.slotID : CaptureCard.fullID,
+                                           in: cardSpace, isSource: false)
+                    .scaleEffect(cardLanded && !cardSettled ? 1.1 : 1)
+                    .rotationEffect(.degrees(cardLanded ? -6 : 0))
+                    .opacity(cardVisible ? 1 : 0)
+                    .allowsHitTesting(false)
+            }
+
+            if phase == .camera {
+                controls.transition(.opacity)
+            }
+
+            Theme.stickerBorder.opacity(flash)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+        }
+        .fontDesign(.rounded)
+        .onAppear {
+            isVisible = true
+            if phase == .camera { Task { await camera.start() } }
+        }
+        .onDisappear {
+            isVisible = false
+            camera.stop()
+        }
+        .onChange(of: phase) { _, newPhase in
+            if newPhase == .camera, isVisible {
+                Task { await camera.start() }
+            } else {
+                camera.stop()
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: step)
-        .fontDesign(.rounded)
         .onChange(of: libraryItem) { _, item in
             guard let item else { return }
             Task { await loadLibraryItem(item) }
-        }
-        .fullScreenCover(isPresented: $showCamera) {
-            CameraPicker { image in usePhoto(image) }
-                .ignoresSafeArea()
         }
         .fullScreenCover(isPresented: $showReveal) {
             if let madeSticker {
                 RevealView(sticker: madeSticker, onDone: finish)
             }
         }
+        .sensoryFeedback(.impact(weight: .medium), trigger: shutterCount)
+        .sensoryFeedback(.impact(weight: .light), trigger: landCount)
         .sensoryFeedback(.success, trigger: madeCount)
     }
 
-    // MARK: - Step 1: pick a photo
+    // MARK: - Camera controls
 
-    private var pickStep: some View {
-        VStack(spacing: Theme.Space.xl) {
-            header(title: "Make a sticker",
-                   subtitle: kind == .friend ? "Snap a friend you love" : "Snap a spot you love")
-
-            kindPicker
+    private var controls: some View {
+        VStack(spacing: Theme.Space.l) {
+            HStack {
+                Text("Make a sticker")
+                    .font(Theme.Fonts.headline)
+                    .foregroundStyle(Theme.pinkInk)
+                    .padding(.vertical, Theme.Space.s)
+                    .padding(.horizontal, Theme.Space.l)
+                    .background(Capsule().fill(Theme.pinkMist.opacity(0.92)))
+                    .shadow(color: Theme.shadow, radius: 6, y: 3)
+                Spacer()
+            }
 
             Spacer(minLength: 0)
-
-            ZStack {
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .fill(Theme.pinkMist)
-                    .shadow(color: Theme.shadow, radius: 8, y: 6)
-                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                    .strokeBorder(Theme.pink, style: StrokeStyle(lineWidth: 3, dash: [10, 8]))
-                    .padding(Theme.Space.m)
-                VStack(spacing: Theme.Space.m) {
-                    Image(systemName: kind.symbol)
-                        .font(.system(size: 56, weight: .bold))
-                        .foregroundStyle(Theme.pinkDeep)
-                    Text(kind == .friend ? "Friend sticker" : "Place sticker")
-                        .font(Theme.Fonts.title)
-                        .foregroundStyle(Theme.pinkInk)
-                    Text("Photo in, collectible out")
-                        .font(Theme.Fonts.body)
-                        .foregroundStyle(Theme.inkSecondary)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .aspectRatio(1, contentMode: .fit)
-
+            statusMessage
             Spacer(minLength: 0)
 
-            VStack(spacing: Theme.Space.m) {
-                if CameraPicker.isAvailable {
-                    Button {
-                        showCamera = true
-                    } label: {
-                        Label("Take photo", systemImage: "camera.fill")
-                    }
-                    .buttonStyle(PinkButtonStyle())
-                }
-                PhotosPicker(selection: $libraryItem, matching: .images, photoLibrary: .shared()) {
-                    Label("Choose from photos", systemImage: "photo.on.rectangle")
-                        .font(Theme.Fonts.headline)
-                        .foregroundStyle(Theme.pinkInk)
-                        .padding(.vertical, Theme.Space.l)
-                        .frame(maxWidth: .infinity)
-                        .background(Capsule().fill(Theme.pinkMist))
-                        .overlay(Capsule().strokeBorder(Theme.pink, lineWidth: 2))
-                }
+            stylePicker
+
+            HStack {
+                libraryButton
+                Spacer()
+                shutterButton
+                Spacer()
+                flipButton
             }
+            .padding(.horizontal, Theme.Space.xl)
         }
         .padding(.horizontal, Theme.Space.l)
-        .padding(.vertical, Theme.Space.xl)
-    }
-
-    // MARK: - Step 2: story
-
-    private var storyStep: some View {
-        ScrollView {
-            VStack(spacing: Theme.Space.xl) {
-                header(title: kind == .friend ? "Who's this?" : "Where's this?",
-                       subtitle: kind == .friend ? "One line. Make it iconic." : "Name the spot, we'll dig up the lore")
-
-                kindPicker
-
-                if let photo {
-                    Image(uiImage: photo)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 220, height: 220)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                                .stroke(Theme.stickerBorder, lineWidth: 6)
-                        )
-                        .shadow(color: Theme.shadow, radius: 8, y: 6)
-                        .rotationEffect(.degrees(-2))
-                }
-
-                VStack(spacing: Theme.Space.m) {
-                    if kind == .place {
-                        field("Place name", text: $placeName, icon: "mappin.and.ellipse")
-                        field("Story (optional)", text: $story, icon: "text.quote")
-                    } else {
-                        field("One-line story, e.g. \"always orders the weirdest latte\"",
-                              text: $story, icon: "text.quote")
-                    }
-                }
-
-                stylePicker
-
-                Button {
-                    focused = false
-                    Task { await makeSticker() }
-                } label: {
-                    Label("Make sticker", systemImage: "sparkles")
-                }
-                .buttonStyle(PinkButtonStyle())
-                .disabled(!canMake)
-                .opacity(canMake ? 1 : 0.5)
-
-                Button("Pick another photo") { reset() }
-                    .font(Theme.Fonts.headline)
-                    .foregroundStyle(Theme.pinkDeep)
-            }
-            .padding(.horizontal, Theme.Space.l)
-            .padding(.vertical, Theme.Space.xl)
+        .padding(.vertical, Theme.Space.l)
+        .background(alignment: .bottom) {
+            // Soft pink scrim so chips/buttons read over any photo.
+            LinearGradient(colors: [Theme.pinkInk.opacity(0), Theme.pinkInk.opacity(0.35)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: 240)
+                .ignoresSafeArea()
+                .opacity(camera.status == .ready ? 1 : 0)
+                .allowsHitTesting(false)
         }
-        .scrollDismissesKeyboard(.interactively)
     }
 
-    // MARK: - Pieces
+    @ViewBuilder
+    private var statusMessage: some View {
+        switch camera.status {
+        case .ready:
+            EmptyView()
+        case .idle:
+            ProgressView().tint(Theme.pinkDeep)
+        case .denied:
+            placeholderCard(
+                icon: "camera.badge.ellipsis",
+                title: "Camera's snoozing",
+                subtitle: "Let Stickers use the camera to snap your friends. Or pick a photo instead.",
+                action: {
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    } label: {
+                        Label("Open Settings", systemImage: "gearshape.fill")
+                    }
+                    .buttonStyle(PinkButtonStyle())
+                })
+        case .unavailable:
+            placeholderCard(
+                icon: "camera.fill",
+                title: "No camera here",
+                subtitle: "Pick a photo of a friend to make a sticker.",
+                action: {
+                    PhotosPicker(selection: $libraryItem, matching: .images, photoLibrary: .shared()) {
+                        Label("Choose a photo", systemImage: "photo.on.rectangle")
+                    }
+                    .buttonStyle(PinkButtonStyle())
+                })
+        }
+    }
 
-    private func header(title: String, subtitle: String) -> some View {
-        VStack(spacing: Theme.Space.xs) {
+    private func placeholderCard<Action: View>(icon: String, title: String, subtitle: String,
+                                               @ViewBuilder action: () -> Action) -> some View {
+        VStack(spacing: Theme.Space.m) {
+            Image(systemName: icon)
+                .font(.system(size: 52, weight: .bold))
+                .foregroundStyle(Theme.pinkDeep)
             Text(title)
-                .font(Theme.Fonts.display)
+                .font(Theme.Fonts.title)
                 .foregroundStyle(Theme.pinkInk)
             Text(subtitle)
                 .font(Theme.Fonts.body)
                 .foregroundStyle(Theme.inkSecondary)
+                .multilineTextAlignment(.center)
+            action()
+                .padding(.top, Theme.Space.s)
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-    }
-
-    private var kindPicker: some View {
-        Picker("Sticker type", selection: $kind) {
-            ForEach(StickerKind.allCases) { k in
-                Label(k.label, systemImage: k.symbol).tag(k)
-            }
-        }
-        .pickerStyle(.segmented)
-        .sensoryFeedback(.selection, trigger: kind)
+        .padding(Theme.Space.xl)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.pinkMist)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                .strokeBorder(Theme.pink, style: StrokeStyle(lineWidth: 3, dash: [10, 8]))
+                .padding(Theme.Space.s)
+        )
+        .shadow(color: Theme.shadow, radius: 8, y: 6)
     }
 
     private var stylePicker: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("STYLE").font(Theme.Fonts.caption).tracking(1).foregroundStyle(Theme.inkSecondary)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Theme.Space.s) {
-                    ForEach(StickerStyle.allCases) { s in
-                        let selected = s == style
-                        Button { style = s } label: {
-                            Label(s.label, systemImage: s.symbol)
-                                .font(Theme.Fonts.headline)
-                                .foregroundStyle(Theme.pinkInk)
-                                .padding(.vertical, Theme.Space.s)
-                                .padding(.horizontal, Theme.Space.m)
-                                .background(Capsule().fill(selected ? Theme.pink : Theme.pinkMist))
-                                .overlay(Capsule().strokeBorder(selected ? Theme.pinkDeep : Theme.pink, lineWidth: 2))
-                        }
-                        .buttonStyle(.plain)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Theme.Space.s) {
+                ForEach(StickerStyle.allCases) { s in
+                    let selected = s == style
+                    Button {
+                        withAnimation(Theme.Motion.press) { style = s }
+                    } label: {
+                        Label(s.label, systemImage: s.symbol)
+                            .font(Theme.Fonts.headline)
+                            .foregroundStyle(Theme.pinkInk)
+                            .padding(.vertical, Theme.Space.s)
+                            .padding(.horizontal, Theme.Space.m)
+                            .background(Capsule().fill(selected ? Theme.pink : Theme.pinkMist.opacity(0.92)))
+                            .overlay(Capsule().strokeBorder(selected ? Theme.pinkDeep : Theme.pink, lineWidth: 2))
+                            .scaleEffect(selected ? 1.05 : 1)
                     }
+                    .buttonStyle(.plain)
                 }
-                .padding(.vertical, Theme.Space.xs)
             }
+            .padding(.vertical, Theme.Space.xs)
+            .padding(.horizontal, Theme.Space.l)
         }
+        .padding(.horizontal, -Theme.Space.l)
         .sensoryFeedback(.selection, trigger: style)
     }
 
-    private func field(_ placeholder: String, text: Binding<String>, icon: String) -> some View {
-        HStack(spacing: Theme.Space.s) {
-            Image(systemName: icon).foregroundStyle(Theme.pinkDeep)
-            TextField(placeholder, text: text, axis: .vertical)
-                .font(Theme.Fonts.body)
-                .foregroundStyle(Theme.ink)
-                .lineLimit(1...3)
-                .focused($focused)
-                .submitLabel(.done)
+    private var shutterButton: some View {
+        let enabled = camera.status == .ready && !isShooting
+        return Button(action: shoot) {
+            ZStack {
+                Circle()
+                    .strokeBorder(Theme.stickerBorder, lineWidth: 5)
+                    .frame(width: 84, height: 84)
+                Circle()
+                    .fill(Theme.pink)
+                    .frame(width: 68, height: 68)
+                    .scaleEffect(shutterPressed ? 0.82 : 1)
+                Image(systemName: "sparkles")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(Theme.pinkInk)
+                    .scaleEffect(shutterPressed ? 0.82 : 1)
+            }
+            .shadow(color: Theme.shadow, radius: 8, y: 6)
+            .scaleEffect(shutterPressed ? 0.94 : 1)
         }
-        .padding(Theme.Space.l)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous).fill(Theme.pinkMist)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.button, style: .continuous)
-                .strokeBorder(Theme.pink, lineWidth: 2)
-        )
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled || isShooting ? 1 : 0.45)
+        .accessibilityLabel("Take photo")
     }
 
-    private var canMake: Bool {
-        guard photo != nil else { return false }
-        switch kind {
-        case .friend: return !story.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        case .place: return !placeName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    private var libraryButton: some View {
+        PhotosPicker(selection: $libraryItem, matching: .images, photoLibrary: .shared()) {
+            roundIcon("photo.on.rectangle")
         }
+        .disabled(isShooting)
+        .accessibilityLabel("Choose from photos")
+    }
+
+    @ViewBuilder
+    private var flipButton: some View {
+        if camera.status == .ready && camera.canFlip {
+            Button {
+                camera.flip()
+            } label: {
+                roundIcon("arrow.triangle.2.circlepath.camera")
+                    .rotation3DEffect(.degrees(camera.position == .front ? 180 : 0), axis: (x: 0, y: 1, z: 0))
+                    .animation(reduceMotion ? nil : Theme.Motion.flip, value: camera.position)
+            }
+            .buttonStyle(.plain)
+            .disabled(isShooting)
+            .sensoryFeedback(.selection, trigger: camera.position)
+            .accessibilityLabel("Flip camera")
+        } else {
+            Color.clear.frame(width: 52, height: 52)
+        }
+    }
+
+    private func roundIcon(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 20, weight: .bold))
+            .foregroundStyle(Theme.pinkInk)
+            .frame(width: 52, height: 52)
+            .background(Circle().fill(Theme.pinkMist.opacity(0.92)))
+            .overlay(Circle().strokeBorder(Theme.pink, lineWidth: 2))
+            .shadow(color: Theme.shadow, radius: 6, y: 3)
     }
 
     // MARK: - Actions
 
-    private func usePhoto(_ image: UIImage) {
-        photo = image
-        step = .story
+    private func shoot() {
+        guard phase == .camera, camera.status == .ready, !isShooting else { return }
+        isShooting = true
+        shutterCount += 1
+        withAnimation(Theme.Motion.press) { shutterPressed = true }
+        withAnimation(.easeOut(duration: 0.08)) { flash = reduceMotion ? 0.5 : 1 }
+        Task {
+            let image = await camera.capture()
+            withAnimation(Theme.Motion.press) { shutterPressed = false }
+            withAnimation(.easeOut(duration: 0.35)) { flash = 0 }
+            guard let image else {
+                isShooting = false
+                return
+            }
+            await land(image)
+        }
     }
 
     private func loadLibraryItem(_ item: PhotosPickerItem) async {
         defer { libraryItem = nil }
-        guard let data = try? await item.loadTransferable(type: Data.self),
+        guard phase == .camera, !isShooting,
+              let data = try? await item.loadTransferable(type: Data.self),
               let image = UIImage(data: data) else { return }
-        usePhoto(image)
+        isShooting = true
+        shutterCount += 1
+        await land(image)
     }
 
-    private func makeSticker() async {
-        guard let photo, canMake else { return }
-        step = .processing
-        let draft = await pipeline.make(photo: photo, kind: kind, story: story, placeName: placeName, style: style)
+    /// Frozen photo full screen -> shrinks into a tilted sticker card -> drops into processing.
+    /// Starts the pipeline right away; the animation runs alongside it (~0.8s).
+    private func land(_ image: UIImage) async {
+        cardLanded = false
+        cardSettled = false
+        cardVisible = !reduceMotion
+        frozen = image
+        withAnimation(.easeInOut(duration: 0.3)) { phase = .processing }
+
+        Task { await makeSticker(from: image) }
+
+        // Let the processing view (and its card slot) lay out before flying to it.
+        try? await Task.sleep(for: .milliseconds(30))
+
+        if reduceMotion {
+            cardLanded = true
+            cardSettled = true
+            withAnimation(.easeInOut(duration: 0.3)) { cardVisible = true }
+            return
+        }
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.78)) { cardLanded = true }
+        try? await Task.sleep(for: .milliseconds(380))
+        withAnimation(Theme.Motion.drop) { cardSettled = true }
+        landCount += 1
+    }
+
+    private func makeSticker(from photo: UIImage) async {
+        let draft = await pipeline.make(photo: photo, kind: .friend, story: "", style: style)
         let sticker = draft.makeSticker(createdBy: "You")
         modelContext.insert(sticker)
         try? modelContext.save()
@@ -279,10 +372,12 @@ struct CaptureView: View {
     }
 
     private func reset() {
-        step = .pick
-        photo = nil
-        story = ""
-        placeName = ""
+        phase = .camera
+        frozen = nil
+        cardLanded = false
+        cardSettled = false
+        cardVisible = true
+        isShooting = false
         libraryItem = nil
     }
 }

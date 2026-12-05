@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// OpenAI chat completions in JSON mode -> `StickerText`.
 /// Returns nil without a key or on failure; callers use `FallbackTextGenerator`.
@@ -7,8 +8,10 @@ enum OpenAIService {
     static let model = "gpt-4o-mini"
     static let timeout: TimeInterval = 15
 
+    /// `photoJPEG`: optional small JPEG of the shot, sent as vision input so the card can riff on
+    /// what's in the picture (essential when there's no story).
     static func writeCard(kind: StickerKind, story: String, placeName: String,
-                          placeContext: PlaceContext?) async -> StickerText? {
+                          placeContext: PlaceContext?, photoJPEG: Data? = nil) async -> StickerText? {
         guard let key = Secrets.openAI else { return nil }
 
         let system = """
@@ -22,12 +25,22 @@ enum OpenAIService {
         let user: String
         switch kind {
         case .friend:
-            user = """
-            Sticker type: FRIEND.
-            One-line story about them: "\(story)"
-            Stats must be: "Chaos", "Loyalty", plus one fun one-word stat inspired by the story.
-            Rarity: mostly common or rare; holo or legendary only for truly wild, legendary-sounding stories.
-            """
+            if story.isEmpty {
+                user = """
+                Sticker type: FRIEND. There is no story, \(photoJPEG == nil ? "and no photo, so invent a fun, generic bestie" : "so riff on what you see in the photo (outfit, pose, expression, props, vibe, setting)").
+                Name: a playful 2-3 word nickname built from a visible detail (like "Sunglasses Sam" or "Captain Hoodie"). Never guess real names, never comment on body, age, or attractiveness.
+                Flavor: one funny, affectionate line about the vibe.
+                Stats must be: "Chaos", "Loyalty", plus one fun one-word stat inspired by the photo.
+                Rarity: mostly common or rare.
+                """
+            } else {
+                user = """
+                Sticker type: FRIEND.
+                One-line story about them: "\(story)"
+                Stats must be: "Chaos", "Loyalty", plus one fun one-word stat inspired by the story\(photoJPEG == nil ? "" : " (and the photo)").
+                Rarity: mostly common or rare; holo or legendary only for truly wild, legendary-sounding stories.
+                """
+            }
         case .place:
             let lore = placeContext.map { $0.summary.isEmpty ? "No web results found (very obscure spot)." : $0.summary }
                 ?? "No web info available."
@@ -43,6 +56,20 @@ enum OpenAIService {
             """
         }
 
+        // Vision input: content parts with a low-detail inline image (cheap, ~85 tokens).
+        let userContent: Any
+        if let photoJPEG {
+            userContent = [
+                ["type": "text", "text": user],
+                ["type": "image_url", "image_url": [
+                    "url": "data:image/jpeg;base64,\(photoJPEG.base64EncodedString())",
+                    "detail": "low",
+                ]],
+            ] as [[String: Any]]
+        } else {
+            userContent = user
+        }
+
         let body: [String: Any] = [
             "model": model,
             "response_format": ["type": "json_object"],
@@ -50,7 +77,7 @@ enum OpenAIService {
             "max_tokens": 250,
             "messages": [
                 ["role": "system", "content": system],
-                ["role": "user", "content": user],
+                ["role": "user", "content": userContent],
             ],
         ]
 
@@ -81,6 +108,21 @@ enum OpenAIService {
             log("error: \(error.localizedDescription)")
             return nil
         }
+    }
+
+    /// Downscaled JPEG (longest side `maxSide`) for vision input. Nil if encoding fails.
+    static func visionJPEG(_ image: UIImage, maxSide: CGFloat = 512) -> Data? {
+        let size = image.size
+        guard size.width > 0, size.height > 0 else { return nil }
+        let scale = min(1, maxSide / max(size.width, size.height))
+        let target = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let small = UIGraphicsImageRenderer(size: target, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: target))
+        }
+        return small.jpegData(compressionQuality: 0.7)
     }
 
     private struct Completion: Decodable {
