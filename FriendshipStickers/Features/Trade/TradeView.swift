@@ -140,7 +140,7 @@ struct TradeView: View {
                 Image("IllustrationTradeSwap")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 36, height: 36)
+                    .frame(width: 64, height: 64)
                     .accessibilityHidden(true)
                     .zIndex(3)
             }

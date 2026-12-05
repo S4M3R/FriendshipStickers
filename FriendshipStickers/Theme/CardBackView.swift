@@ -49,17 +49,12 @@ struct CardBackView: View {
         let d = w * 0.5
         return VStack(spacing: w * 0.05) {
             ZStack {
-                Circle()
-                    .fill(RadialGradient(colors: [Theme.pinkMist, Theme.pinkSoft],
-                                         center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: d * 0.7))
-                    .overlay(Circle().strokeBorder(Theme.stickerBorder, lineWidth: d * 0.07))
-                    .overlay(Circle().inset(by: d * 0.12).strokeBorder(Theme.pink, lineWidth: d * 0.025))
-                    .shadow(color: Theme.pinkInk.opacity(0.45), radius: d * 0.08, y: d * 0.05)
 
                 Image("IllustrationCardBackHeart")
                     .resizable()
                     .scaledToFit()
-                    .frame(width: d * 0.74, height: d * 0.74)
+                    .frame(width: d * 1.15, height: d * 1.15) // the sticker is the emblem; big enough on small cards
+                    .shadow(color: Theme.pinkInk.opacity(0.35), radius: d * 0.06, y: d * 0.04)
                     .accessibilityHidden(true)
             }
             .frame(width: d, height: d)
