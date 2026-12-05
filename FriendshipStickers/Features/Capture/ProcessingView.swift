@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// "Make sticker" processing state: pulsing pink blob + rotating sparkle (easeInOut 1.2s, repeating).
+/// "Make sticker" processing state: the captured photo floats as a physical card (perspective sway,
+/// device tilt, thickness, raking gloss) over a breathing glow and contact shadow, while a holo scan
+/// sweeps it and its die-cut line breathes. Reduce Motion: still card, soft holo fade.
 struct ProcessingView: View {
     var photo: UIImage?
     var stage: String
@@ -8,46 +10,24 @@ struct ProcessingView: View {
     /// reserves its landing slot via `matchedGeometryEffect(id: CaptureCard.slotID, in:)`.
     var cardSlot: Namespace.ID? = nil
 
-    @State private var pulse = false
-    @State private var spin = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var startedAt: Date?
 
     var body: some View {
         VStack(spacing: Theme.Space.xxl) {
             ZStack {
-                Circle()
-                    .fill(Theme.pink.opacity(0.35))
-                    .frame(width: 260, height: 260)
-                    .scaleEffect(reduceMotion ? 1 : (pulse ? 1.08 : 0.9))
-                    .blur(radius: 18)
-                Circle()
-                    .fill(Theme.pink)
-                    .frame(width: 200, height: 200)
-                    .scaleEffect(reduceMotion ? 1 : (pulse ? 1.0 : 0.88))
-                    .shadow(color: Theme.shadow, radius: 8, y: 6)
+                ProcessingStage(cardSize: CaptureCard.slotSize, startedAt: startedAt)
 
                 if let cardSlot {
                     Color.clear
                         .frame(width: CaptureCard.slotSize.width, height: CaptureCard.slotSize.height)
                         .matchedGeometryEffect(id: CaptureCard.slotID, in: cardSlot)
                 } else if let photo {
-                    Image(uiImage: photo)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 150, height: 150)
-                        .clipShape(Circle())
-                        .overlay(Circle().stroke(Theme.stickerBorder, lineWidth: 6))
-                        .opacity(pulse ? 1 : 0.75)
+                    CaptureCard(image: photo, isCard: true)
+                        .frame(width: CaptureCard.slotSize.width, height: CaptureCard.slotSize.height)
+                        .rotationEffect(.degrees(-6))
                 }
-
-                Image(systemName: "sparkles")
-                    .font(.system(size: 44, weight: .bold))
-                    .foregroundStyle(Theme.pinkDeep)
-                    .offset(x: 96, y: -96)
-                    .rotationEffect(.degrees(spin ? 360 : 0))
-                    .opacity(pulse ? 1 : 0.6)
             }
-            .frame(width: 300, height: 300)
+            .frame(width: 300, height: 320)
 
             VStack(spacing: Theme.Space.s) {
                 Text(stage)
@@ -56,6 +36,7 @@ struct ProcessingView: View {
                     .multilineTextAlignment(.center)
                     .contentTransition(.opacity)
                     .animation(.easeInOut(duration: 0.3), value: stage)
+                ProcessingDots()
                 Text("Hold tight, this takes a few seconds")
                     .font(Theme.Fonts.body)
                     .foregroundStyle(Theme.inkSecondary)
@@ -64,11 +45,9 @@ struct ProcessingView: View {
         .padding(Theme.Space.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
-            // Reduce Motion: scale/rotation are disabled above, only the opacity fade pulses.
-            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { pulse = true }
-            if !reduceMotion {
-                withAnimation(.linear(duration: 4).repeatForever(autoreverses: false)) { spin = true }
-            }
+            startedAt = .now
+            MotionManager.shared.start()
         }
+        .onDisappear { MotionManager.shared.stop() }
     }
 }
