@@ -42,6 +42,9 @@ struct StickerShareBar: View {
                     .padding(.horizontal, Theme.Space.m)
                     .padding(.vertical, Theme.Space.xs)
                     .background(Capsule().fill(Theme.pinkMist))
+                    .overlay(Capsule().strokeBorder(Theme.pink, lineWidth: 1.5))
+                    .shadow(color: Theme.shadow, radius: 6, y: 3)
+                    .fixedSize()
                     .offset(y: -Theme.Space.xxl)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }

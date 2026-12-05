@@ -21,8 +21,8 @@ struct BookCollectionCard: View {
                     Text(section.title)
                         .font(Theme.Fonts.title)
                         .foregroundStyle(Theme.pinkInk)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                 }
                 if section.isComplete {
                     completeBadge

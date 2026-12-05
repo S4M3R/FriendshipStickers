@@ -32,10 +32,27 @@ targets:
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Pick a photo to turn into a sticker."
         INFOPLIST_KEY_NSMotionUsageDescription: "Tilt your phone to make holo stickers shimmer."
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Find the name of the place you're stickering."
+  FriendshipStickersUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: FriendshipStickersUITests
+    dependencies:
+      - target: FriendshipStickers
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.samerstudio.friendshipstickers.uitests
+        TEST_TARGET_NAME: FriendshipStickers
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Automatic
 schemes:
   FriendshipStickers:
     build:
       targets:
         FriendshipStickers: all
+    test:
+      targets:
+        - FriendshipStickersUITests
     run:
       config: Debug

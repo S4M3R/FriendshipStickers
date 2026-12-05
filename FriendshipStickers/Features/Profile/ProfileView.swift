@@ -193,6 +193,7 @@ struct ProfileView: View {
                     Label("Stickerize", systemImage: "wand.and.stars")
                 }
                 .buttonStyle(PinkButtonStyle())
+                .accessibilityIdentifier("profile.stickerize")
             }
         }
         .padding(Theme.Space.l)

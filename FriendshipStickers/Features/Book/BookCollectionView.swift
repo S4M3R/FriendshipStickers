@@ -92,6 +92,7 @@ struct BookCollectionView: View {
                         .buttonStyle(PinkButtonStyle())
                         .frame(maxWidth: .infinity)
                         .padding(.top, Theme.Space.s)
+                        .accessibilityIdentifier("collection.getPack")
                     }
                 }
             }
@@ -177,6 +178,7 @@ struct BookCollectionView: View {
                 }
                 .buttonStyle(BookPressStyle())
                 .accessibilityAddTraits(isOn ? .isSelected : [])
+                .accessibilityIdentifier("collection.filter.\(f.rawValue)")
             }
         }
     }
@@ -191,6 +193,7 @@ struct BookCollectionView: View {
                 BookCell(sticker: sticker, number: number)
             }
             .buttonStyle(BookPressStyle())
+            .accessibilityIdentifier("collection.have")
             .contextMenu {
                 Button(role: .destructive) {
                     modelContext.delete(sticker)
@@ -205,6 +208,7 @@ struct BookCollectionView: View {
             }
             .buttonStyle(BookPressStyle())
             .accessibilityHint(hint)
+            .accessibilityIdentifier("collection.missing")
         }
     }
 

@@ -34,6 +34,7 @@ struct BookView: View {
                                     BookCollectionCard(section: section)
                                 }
                                 .buttonStyle(BookPressStyle())
+                                .accessibilityIdentifier("book.collection.\(section.id)")
                             }
                         }
                     }
@@ -42,6 +43,10 @@ struct BookView: View {
                 .padding(.bottom, Theme.Space.xxl)
             }
             .background(Theme.background.ignoresSafeArea())
+            // Nav bar is hidden: keep cards from scrolling under the status bar text.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                Color.clear.frame(height: 0).background(Theme.pinkMist)
+            }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in
                 BookCollectionView(collectionID: id)
@@ -66,6 +71,7 @@ struct BookView: View {
                 }
                 .buttonStyle(BookPressStyle())
                 .accessibilityLabel("Profile, \(people.meName)")
+                .accessibilityIdentifier("book.profile")
             }
         }
         .padding(.top, Theme.Space.l)
