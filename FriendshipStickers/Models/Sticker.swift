@@ -19,6 +19,13 @@ final class Sticker {
     /// False while the sticker is still sealed inside an unopened pack.
     var inBook: Bool
     var pack: Pack?
+    /// Catalog original this sticker was copied from (dealt packs). Nil for originals.
+    /// Collection progress counts `sourceID ?? id`, so copies of one original count once.
+    var sourceID: UUID?
+    /// `Friend.id` of the person who made it (nil on legacy rows: fall back to `createdBy`).
+    var creatorID: UUID?
+    /// True for a friend's collection original: never shown itself, only dealt as copies.
+    var isCatalog: Bool = false
 
     init(kind: StickerKind, imageData: Data?, name: String, flavor: String, story: String,
          stats: [StickerStat], rarity: Rarity, createdBy: String = "You",
@@ -48,5 +55,9 @@ final class Sticker {
         get { (try? JSONDecoder().decode([StickerStat].self, from: statsData)) ?? [] }
         set { statsData = (try? JSONEncoder().encode(newValue)) ?? Data() }
     }
+    /// Identity for collection progress: the catalog original this is (a copy of).
+    var collectibleKey: UUID { sourceID ?? id }
+    /// One of the user's own creations (not a copy, not a friend's catalog item).
+    var isOwnOriginal: Bool { !isCatalog && sourceID == nil && createdBy == "You" }
     var uiImage: UIImage? { imageData.flatMap(UIImage.init(data:)) }
 }

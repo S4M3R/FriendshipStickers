@@ -253,13 +253,17 @@ struct StickerCardView: View {
     // MARK: Shared bits
 
     private var credits: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Label(sticker.kind.label, systemImage: sticker.kind.symbol)
-                .font(Theme.Fonts.caption)
-                .foregroundStyle(Theme.pinkDeep)
-            Text("by \(sticker.createdBy) · \(sticker.createdAt.formatted(date: .abbreviated, time: .omitted))")
-                .font(Theme.Fonts.caption)
-                .foregroundStyle(Theme.inkSecondary)
+        let creator = People.shared.creator(of: sticker)
+        return HStack(spacing: Theme.Space.s) {
+            PersonAvatarView(image: creator.image, size: 30)
+            VStack(alignment: .leading, spacing: 2) {
+                Label(sticker.kind.label, systemImage: sticker.kind.symbol)
+                    .font(Theme.Fonts.caption)
+                    .foregroundStyle(Theme.pinkDeep)
+                Text("by \(creator.name) · \(sticker.createdAt.formatted(date: .abbreviated, time: .omitted))")
+                    .font(Theme.Fonts.caption)
+                    .foregroundStyle(Theme.inkSecondary)
+            }
         }
     }
 

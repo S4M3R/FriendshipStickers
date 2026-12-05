@@ -1,41 +1,71 @@
 import SwiftData
 import UIKit
 
-/// Seeds fake friends' packs + a few starter stickers on first launch.
+/// Seeds the user's profile, fake friends with their sticker collections, and (first launch)
+/// starter stickers + a few friend packs. Safe on existing installs: never wipes data.
 enum SeedData {
     static func seedIfNeeded(_ context: ModelContext) {
-        let count = (try? context.fetchCount(FetchDescriptor<Pack>())) ?? 0
-        guard count == 0 else { return }
+        let packCount = (try? context.fetchCount(FetchDescriptor<Pack>())) ?? 0
+        let friendCount = (try? context.fetchCount(FetchDescriptor<Friend>())) ?? 0
+        let firstLaunch = packCount == 0 && friendCount == 0
 
-        // Starter stickers already in the book
-        for s in [
-            make(.friend, "🦄", "Captain Brunch", "Never met a mimosa she didn't toast.", [("Chaos", 7), ("Loyalty", 9), ("Brunch", 10)], .rare, by: "You"),
-            make(.place, "☕️", "The Pink Bean", "Latte art so good it has a fan club.", [("Coziness", 9), ("Hidden-ness", 6), ("Vibes", 8)], .common, by: "You"),
-        ] { context.insert(s) }
-
-        let packs: [(String, String, [Sticker])] = [
-            ("Maria's Pack", "Maria", [
-                make(.friend, "🌶️", "Spicy Maria", "Orders the weirdest latte on the menu, every time.", [("Chaos", 9), ("Loyalty", 10), ("Taste", 3)], .legendary, by: "Maria"),
-                make(.place, "🌮", "Taco Hideout", "No sign, no menu, best al pastor in town.", [("Coziness", 7), ("Hidden-ness", 10), ("Salsa", 9)], .holo, by: "Maria"),
-                make(.friend, "😎", "Lazy Leo", "Has a nap scheduled for after his nap.", [("Chaos", 2), ("Loyalty", 8), ("Naps", 10)], .common, by: "Maria"),
-            ]),
-            ("Sam's Pack", "Sam", [
-                make(.friend, "🎸", "Riff Sam", "Plays Wonderwall at every party. Every. Party.", [("Chaos", 6), ("Loyalty", 7), ("Volume", 10)], .rare, by: "Sam"),
-                make(.place, "🌸", "Petal Park", "The bench under the cherry tree is always free at 7am.", [("Coziness", 8), ("Hidden-ness", 7), ("Bloom", 10)], .holo, by: "Sam"),
-                make(.place, "🍕", "Slice Corner", "Open till 4am. Questionable. Perfect.", [("Coziness", 5), ("Hidden-ness", 3), ("Grease", 9)], .common, by: "Sam"),
-            ]),
-            ("Juno's Pack", "Juno", [
-                make(.friend, "🪩", "Disco Juno", "First on the dance floor, last to leave.", [("Chaos", 8), ("Loyalty", 9), ("Moves", 10)], .legendary, by: "Juno"),
-                make(.friend, "🐸", "Froggy Fede", "Knows a fun fact about every single amphibian.", [("Chaos", 4), ("Loyalty", 10), ("Trivia", 9)], .rare, by: "Juno"),
-                make(.place, "📚", "Dusty Pages", "Secret reading room behind the poetry shelf.", [("Coziness", 10), ("Hidden-ness", 9), ("Quiet", 8)], .common, by: "Juno"),
-            ]),
-        ]
-        for (title, friend, stickers) in packs {
-            stickers.forEach { $0.inBook = false; context.insert($0) }
-            context.insert(Pack(title: title, fromFriend: friend, stickers: stickers,
-                                coverImageData: FriendAvatar.imageData(for: friend)))
+        ensureMe(context)
+        if friendCount == 0 {
+            let friends = seedFriends(context)
+            linkLegacyStickers(context)
+            if firstLaunch {
+                for s in [
+                    make(.friend, "🦄", "Captain Brunch", "Never met a mimosa she didn't toast.", [("Chaos", 7), ("Loyalty", 9), ("Brunch", 10)], .rare, by: "You"),
+                    make(.place, "☕️", "The Pink Bean", "Latte art so good it has a fan club.", [("Coziness", 9), ("Hidden-ness", 6), ("Vibes", 8)], .common, by: "You"),
+                ] { context.insert(s) }
+            }
+            // Packs waiting to open: the classic three on a fresh install, the newcomers otherwise.
+            let welcome = firstLaunch ? ["Maria", "Sam", "Juno"] : ["Leo", "Cami", "Nico"]
+            for friend in friends where welcome.contains(friend.name) {
+                PackDealer.deal(from: friend, in: context, saving: false)
+            }
         }
         try? context.save()
+    }
+
+    /// The user's own profile row (default: "You" with a pink initial avatar).
+    @discardableResult
+    static func ensureMe(_ context: ModelContext) -> Friend {
+        let fetch = FetchDescriptor<Friend>(predicate: #Predicate { $0.isMe })
+        if let me = try? context.fetch(fetch).first { return me }
+        let me = Friend(name: "You", isMe: true)
+        context.insert(me)
+        return me
+    }
+
+    private static func seedFriends(_ context: ModelContext) -> [Friend] {
+        FriendRoster.all.enumerated().map { index, entry in
+            let friend = Friend(name: entry.name,
+                                avatarData: AvatarRenderer.emoji(entry.emoji, palette: index).pngData())
+            context.insert(friend)
+            for item in entry.items {
+                let s = make(item.kind, item.emoji, item.name, item.flavor, item.stats, item.rarity, by: entry.name)
+                s.inBook = false
+                s.isCatalog = true
+                s.creatorID = friend.id
+                context.insert(s)
+            }
+            return friend
+        }
+    }
+
+    /// Existing installs: point old friend stickers (seeded/dealt before catalogs existed) at the
+    /// catalog original with the same name, so they count toward collection progress once.
+    private static func linkLegacyStickers(_ context: ModelContext) {
+        guard let all = try? context.fetch(FetchDescriptor<Sticker>()) else { return }
+        var originals: [String: Sticker] = [:]
+        for s in all where s.isOwnOriginal { originals[s.name] = s }
+        for s in all where s.isCatalog { originals[s.name] = s } // friend catalog wins
+        for s in all where !s.isCatalog && s.sourceID == nil && s.createdBy != "You" {
+            guard let original = originals[s.name] else { continue }
+            s.sourceID = original.id
+            s.creatorID = s.creatorID ?? original.creatorID
+        }
     }
 
     private static func make(_ kind: StickerKind, _ emoji: String, _ name: String, _ flavor: String,
