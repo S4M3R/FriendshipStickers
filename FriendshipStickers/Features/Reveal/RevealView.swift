@@ -188,7 +188,7 @@ struct RevealView: View {
         // 3. Drop to rest with a bouncy spring; squash on contact.
         withAnimation(Theme.Motion.drop) { lift = 0; scale = 1 }
         try? await Task.sleep(for: .milliseconds(150))
-        landTick += 1
+        landTick += 1; SoundFX.play(.thunk)
         successTick += 1; burstTick += 1 // neutral for everyone; rarity stays secret
         withAnimation(.easeOut(duration: 0.5)) { glow = true }
         withAnimation(Theme.MotionExtra.squash) { squash = 0.92 }

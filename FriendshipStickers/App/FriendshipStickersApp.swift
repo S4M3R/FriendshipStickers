@@ -10,6 +10,10 @@ struct FriendshipStickersApp: App {
         return c
     }()
 
+    init() {
+        SoundFX.preload()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootTabView()

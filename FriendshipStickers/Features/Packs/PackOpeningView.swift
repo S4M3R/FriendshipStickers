@@ -29,6 +29,7 @@ struct PackOpeningView: View {
     @State private var showSparkles = false
     @State private var sparkleBurst = false
     @State private var hintPulse = false
+    @State private var confettiTick = 0
 
     init(pack: Pack) {
         self.pack = pack
@@ -52,6 +53,7 @@ struct PackOpeningView: View {
                     .padding(.top, Theme.Space.xxl)
                 Spacer(minLength: 0)
                 stage
+                    .zIndex(1) // confetti falls over the footer
                 Spacer(minLength: 0)
                 footer
                     .padding(.horizontal, Theme.Space.l)
@@ -66,7 +68,10 @@ struct PackOpeningView: View {
                 .allowsHitTesting(false)
         }
         .overlay(alignment: .topLeading) { closeButton }
-        .task { await intro() }
+        .task {
+            SoundFX.preload()
+            await intro()
+        }
     }
 
     // MARK: Header / footer
@@ -167,6 +172,12 @@ struct PackOpeningView: View {
             pack3D.zIndex(10)
             tearHitArea.zIndex(12)
         }
+        .overlay {
+            // Oversized so pieces can fly above the header and fall past the footer.
+            ConfettiBurst(trigger: confettiTick, size: rarest?.rarity == .legendary ? .big : .small)
+                .frame(width: 900, height: 1500)
+                .offset(cardOffset(rarestIndex))
+        }
         .frame(maxWidth: .infinity)
         .frame(height: 440)
     }
@@ -200,6 +211,7 @@ struct PackOpeningView: View {
                         while ripTickAt + 0.045 <= p {
                             ripTickAt += 0.045
                             PackHaptics.ripTick(0.35 + 0.65 * CGFloat.random(in: 0...1) * (0.5 + ripTickAt / 2))
+                            SoundFX.play(.crinkle, pitch: .random(in: 0.85...1.2), volume: 0.6 + Float(ripTickAt) * 0.4)
                         }
                         tearProgress = p
                         if tearProgress >= 1 { tear() }
@@ -211,7 +223,10 @@ struct PackOpeningView: View {
                             tear()
                         } else {
                             // Let go early: the strip settles back down.
-                            if tearProgress > 0 { PackHaptics.impact(.soft) }
+                            if tearProgress > 0 {
+                                PackHaptics.impact(.soft)
+                                SoundFX.play(.crinkle, pitch: 0.75, volume: 0.5)
+                            }
                             ripTickAt = 0
                             withAnimation(Theme.Motion.press) { tearProgress = 0 }
                         }
@@ -245,6 +260,7 @@ struct PackOpeningView: View {
             .onTapGesture {
                 guard phase == .done else { return }
                 PackHaptics.selection()
+                SoundFX.play(.pop, pitch: 1.1)
                 withAnimation(flipAnimation) {
                     if flipped.contains(i) { flipped.remove(i) } else { flipped.insert(i) }
                 }
@@ -307,6 +323,7 @@ struct PackOpeningView: View {
         guard phase == .ready else { return }
         phase = .dealing
         PackHaptics.impact(.heavy) // the final yank
+        SoundFX.play(.rip)
         withAnimation(reduceMotion ? .easeOut(duration: 0.25) : Theme.Motion.tear) {
             tearProgress = 1
             torn = true
@@ -327,6 +344,7 @@ struct PackOpeningView: View {
             await sleep(0.15)
         }
         withAnimation(.easeIn(duration: 0.35)) { bodyGone = true }
+        SoundFX.play(.whoosh)
         for i in 0..<n {
             withAnimation(move) { _ = fanned.insert(i) }
             PackHaptics.impact(.soft)
@@ -337,6 +355,7 @@ struct PackOpeningView: View {
         // Flip everything but the rarest.
         for i in 0..<max(0, n - 1) {
             PackHaptics.selection()
+            SoundFX.play(.pop, pitch: 0.9 + 0.08 * Float(i))
             withAnimation(flipAnimation) { _ = flipped.insert(i) }
             await sleep(0.25)
         }
@@ -346,6 +365,13 @@ struct PackOpeningView: View {
             showSparkles = true // inserted collapsed; burst animates next
             await sleep(0.4)
             PackHaptics.success()
+            switch rarest?.rarity ?? .common {
+            case .legendary: SoundFX.play(.fanfare)
+            case .rare, .holo: SoundFX.play(.chime)
+            case .common: SoundFX.play(.pop, pitch: 1.2)
+            }
+            // Confetti for shiny pulls (big for Legendary, small for Holo); skipped under Reduce Motion.
+            if rarest?.rarity.isShiny == true, !reduceMotion { confettiTick += 1 }
             withAnimation(.easeOut(duration: 0.08)) { flash = reduceMotion ? 0.5 : 0.9 }
             withAnimation(flipAnimation) { _ = flipped.insert(rarestIndex) }
             if !reduceMotion {
