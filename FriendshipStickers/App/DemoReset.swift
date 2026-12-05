@@ -1,0 +1,36 @@
+import SwiftData
+import SwiftUI
+import UIKit
+
+/// Hidden demo-rehearsal tool: shake the phone → confirm "Reset demo data" →
+/// `SeedData.resetDemo` wipes everything (keeps your profile) and reseeds the friends' world.
+struct DemoReset: ViewModifier {
+    @Environment(\.modelContext) private var modelContext
+    @State private var asking = false
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .deviceDidShake)) { _ in asking = true }
+            .confirmationDialog("Reset demo data?", isPresented: $asking, titleVisibility: .visible) {
+                Button("Reset demo data", role: .destructive) { SeedData.resetDemo(context: modelContext) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Deletes all stickers and packs and reseeds your friends. Your profile stays.")
+            }
+    }
+}
+
+extension View {
+    func demoResetOnShake() -> some View { modifier(DemoReset()) }
+}
+
+extension Notification.Name {
+    static let deviceDidShake = Notification.Name("deviceDidShake")
+}
+
+extension UIWindow {
+    open override func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
+        if motion == .motionShake { NotificationCenter.default.post(name: .deviceDidShake, object: nil) }
+        super.motionEnded(motion, with: event)
+    }
+}

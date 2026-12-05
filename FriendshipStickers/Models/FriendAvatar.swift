@@ -1,7 +1,7 @@
 import UIKit
 
-/// Stand-in portrait sticker for a friend, used as the cover image on their packs when
-/// there's no real photo. Deterministic per name, so a friend always gets the same face.
+/// Portrait for a friend by name, used when there's no stored photo: the bundled seed selfie
+/// (`seed_<name>_avatar.jpg`) when there is one, else a deterministic emoji sticker.
 enum FriendAvatar {
     private static let known: [String: String] = [
         "Maria": "💃🏻", "Sam": "🧢", "Juno": "🪐", "Leo": "🦁",
@@ -23,7 +23,8 @@ enum FriendAvatar {
 
     static func image(for name: String) -> UIImage? {
         if let cached = cache[name] { return cached }
-        let image = imageData(for: name).flatMap(UIImage.init(data:))
+        let image = SeedManifest.imageData("seed_\(name.lowercased())_avatar.jpg").flatMap(UIImage.init(data:))
+            ?? imageData(for: name).flatMap(UIImage.init(data:))
         cache[name] = image
         return image
     }

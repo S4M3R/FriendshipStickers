@@ -18,6 +18,7 @@ struct FriendshipStickersApp: App {
     var body: some Scene {
         WindowGroup {
             RootTabView()
+                .demoResetOnShake()
                 .preferredColorScheme(.light)
                 .fontDesign(.rounded)
                 .tint(Theme.pinkDeep)
