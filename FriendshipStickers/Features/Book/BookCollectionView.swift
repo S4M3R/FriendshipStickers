@@ -87,7 +87,7 @@ struct BookCollectionView: View {
                     }
                     if let name = section.friendName {
                         Button { showsGetPack = true } label: {
-                            Label("Get a pack from \(name)", systemImage: "gift.fill")
+                            Label("Get a pack from \(name) · 1 credit", systemImage: "gift.fill")
                         }
                         .buttonStyle(PinkButtonStyle())
                         .frame(maxWidth: .infinity)

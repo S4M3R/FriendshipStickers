@@ -12,6 +12,7 @@ struct GetPackSheet: View {
     @Query private var stickers: [Sticker]
     @State private var message: String?
     @State private var dealtTick = 0
+    private let credits = PackCredits.shared
 
     /// You first, then friends in roster order.
     private var ordered: [Friend] { people.filter(\.isMe) + people.filter { !$0.isMe } }
@@ -20,6 +21,10 @@ struct GetPackSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: Theme.Space.m) {
+                    CreditsPill()
+                    Text(credits.canRedeem ? "Each new pack costs 1 credit" : "Out of credits for now")
+                        .font(Theme.Fonts.caption)
+                        .foregroundStyle(Theme.inkSecondary)
                     if let message {
                         Text(message)
                             .font(Theme.Fonts.body)
@@ -74,7 +79,7 @@ struct GetPackSheet: View {
         .padding(Theme.Space.m)
         .background(RoundedRectangle(cornerRadius: Theme.Radius.card).fill(Theme.pinkMist))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).strokeBorder(Theme.pink, lineWidth: 1.5))
-        .opacity(count > 0 ? 1 : 0.7)
+        .opacity(count > 0 && credits.canRedeem ? 1 : 0.7)
     }
 
     private func subtitle(_ person: Friend, count: Int, progress: CollectionProgress) -> String {
@@ -84,7 +89,17 @@ struct GetPackSheet: View {
     }
 
     private func deal(from person: Friend) {
+        // The chooser enforces credits, so every entry point (Packs tab, Book) is covered.
+        guard credits.canRedeem else {
+            let wait = credits.nextCreditDate.map { PackCredits.countdown(to: $0, from: .now) } ?? "a bit"
+            PackHaptics.impact(.rigid)
+            withAnimation(Theme.Motion.press) { message = "Out of credits. Next one in \(wait)" }
+            return
+        }
+        // Only charge when a pack is actually dealt (e.g. "Mine" with no stickers stays free).
         if let pack = PackDealer.deal(from: person, in: modelContext) {
+            credits.redeem()
+            PackHaptics.impact(.soft)
             dealtTick += 1
             onDealt(pack)
             dismiss()

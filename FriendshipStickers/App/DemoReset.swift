@@ -16,10 +16,12 @@ struct DemoReset: ViewModifier {
                     SeedData.resetDemo(context: modelContext)
                     SponsorSeed.seedIfNeeded(modelContext)   // reset deletes the sponsors collection too
                     People.shared.reload(from: modelContext)
+                    PackCredits.shared.refill()
                 }
+                Button("Refill credits") { PackCredits.shared.refill() }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Deletes all stickers and packs and reseeds your friends. Your profile stays.")
+                Text("Deletes all stickers and packs, reseeds your friends and refills pack credits. Your profile stays.")
             }
     }
 }

@@ -13,11 +13,16 @@ struct PacksView: View {
 
     @State private var openingPack: Pack?
     @State private var showsChooser = false
+    @State private var outOfCredits: String?
+    @State private var outOfCreditsTask: Task<Void, Never>?
+    private let credits = PackCredits.shared
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.xl) {
+                    CreditsPill()
+                        .padding(.horizontal, Theme.Space.l)
                     if packs.isEmpty {
                         emptyState
                     } else {
@@ -26,12 +31,15 @@ struct PacksView: View {
                             .foregroundStyle(Theme.inkSecondary)
                             .padding(.horizontal, Theme.Space.l)
                         carousel
-                        Button(action: dealPack) {
-                            Label("Get a new pack", systemImage: "plus")
+                        VStack(spacing: Theme.Space.s) {
+                            Button(action: dealPack) {
+                                Label("Get a new pack · 1 credit", systemImage: "plus")
+                            }
+                            .buttonStyle(.plain)
+                            .font(Theme.Fonts.headline)
+                            .foregroundStyle(credits.canRedeem ? Theme.pinkDeep : Theme.inkSecondary)
+                            outOfCreditsNote
                         }
-                        .buttonStyle(.plain)
-                        .font(Theme.Fonts.headline)
-                        .foregroundStyle(Theme.pinkDeep)
                         .frame(maxWidth: .infinity)
                     }
                     if !myPacks.isEmpty { MyPacksSection(packs: myPacks, onOpen: { openingPack = $0 }) }
@@ -90,18 +98,45 @@ struct PacksView: View {
                 .foregroundStyle(Theme.inkSecondary)
                 .multilineTextAlignment(.center)
             Button(action: dealPack) {
-                Label("Get a new pack", systemImage: "sparkles")
+                Label("Get a new pack · 1 credit", systemImage: "sparkles")
             }
             .buttonStyle(PinkButtonStyle())
+            .opacity(credits.canRedeem ? 1 : 0.5)
             .padding(.top, Theme.Space.s)
+            outOfCreditsNote
         }
         .padding(.horizontal, Theme.Space.xl)
         .padding(.top, Theme.Space.xxl)
         .frame(maxWidth: .infinity)
     }
 
-    /// Opens the "who from?" chooser; the dealt pack then lands first in the carousel.
+    @ViewBuilder private var outOfCreditsNote: some View {
+        if let outOfCredits {
+            Text(outOfCredits)
+                .font(Theme.Fonts.caption)
+                .foregroundStyle(Theme.pinkInk)
+                .padding(.vertical, Theme.Space.xs)
+                .padding(.horizontal, Theme.Space.m)
+                .background(Capsule().fill(Theme.pinkSoft))
+                .transition(.scale(scale: 0.9).combined(with: .opacity))
+        }
+    }
+
+    /// Opens the "who from?" chooser (it spends the credit); the dealt pack then lands first
+    /// in the carousel. With 0 credits, says when the next one arrives instead.
     private func dealPack() {
+        guard credits.canRedeem else {
+            PackHaptics.impact(.rigid)
+            let wait = credits.nextCreditDate.map { PackCredits.countdown(to: $0, from: .now) } ?? "a bit"
+            withAnimation(Theme.Motion.press) { outOfCredits = "Out of credits. Next one in \(wait)" }
+            outOfCreditsTask?.cancel()
+            outOfCreditsTask = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(3))
+                guard !Task.isCancelled else { return }
+                withAnimation(Theme.Motion.press) { outOfCredits = nil }
+            }
+            return
+        }
         PackHaptics.impact(.soft)
         showsChooser = true
     }
