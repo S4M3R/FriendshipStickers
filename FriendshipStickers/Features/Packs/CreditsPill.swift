@@ -5,6 +5,7 @@ import SwiftUI
 struct CreditsPill: View {
     /// Header variant: tokens + "2/3" only (the countdown lives on the get-pack card).
     var compact = false
+    private let tokenSize: CGFloat = 24
     private let credits = PackCredits.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -24,7 +25,10 @@ struct CreditsPill: View {
         return HStack(spacing: Theme.Space.s) {
             HStack(spacing: Theme.Space.xs) {
                 ForEach(0..<PackCredits.maxCredits, id: \.self) { i in
-                    CreditToken(filled: i < balance)
+                    Image(i < balance ? "CreditToken" : "CreditTokenEmpty")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: tokenSize, height: tokenSize)
                         .scaleEffect(i < balance ? 1 : 0.82)
                         .animation(reduceMotion ? .easeOut(duration: 0.2) : Theme.Motion.drop, value: balance)
                 }
