@@ -393,7 +393,7 @@ private struct PackSparkleBurst: View {
 }
 
 #Preview {
-    let container = try! ModelContainer(for: Sticker.self, Pack.self,
+    let container = try! ModelContainer(for: Sticker.self, Pack.self, Friend.self,
                                         configurations: ModelConfiguration(isStoredInMemoryOnly: true))
     SeedData.seedIfNeeded(container.mainContext)
     let pack = try! container.mainContext.fetch(FetchDescriptor<Pack>()).first!

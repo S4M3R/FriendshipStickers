@@ -14,6 +14,7 @@ struct PacksView: View {
     private var myPacks: [Pack]
 
     @State private var openingPack: Pack?
+    @State private var showsChooser = false
 
     var body: some View {
         NavigationStack {
@@ -47,6 +48,9 @@ struct PacksView: View {
             }
             .navigationDestination(for: Pack.self) { pack in
                 MyPackDetailView(pack: pack)
+            }
+            .sheet(isPresented: $showsChooser) {
+                GetPackSheet()
             }
         }
     }
@@ -84,7 +88,7 @@ struct PacksView: View {
             Text("All caught up")
                 .font(Theme.Fonts.title)
                 .foregroundStyle(Theme.pinkInk)
-            Text("Your friends' packs arrive daily")
+            Text("Your friends' packs arrive daily, or grab one now")
                 .font(Theme.Fonts.body)
                 .foregroundStyle(Theme.inkSecondary)
                 .multilineTextAlignment(.center)
@@ -124,11 +128,10 @@ struct PacksView: View {
         }
     }
 
+    /// Opens the "who from?" chooser; the dealt pack then lands first in the carousel.
     private func dealPack() {
         PackHaptics.impact(.soft)
-        withAnimation(Theme.Motion.fan) {
-            _ = PackDealer.dealNewPack(in: modelContext)
-        }
+        showsChooser = true
     }
 }
 
@@ -152,7 +155,7 @@ private struct PackPressStyle: ButtonStyle {
 }
 
 #Preview {
-    let container = try! ModelContainer(for: Sticker.self, Pack.self,
+    let container = try! ModelContainer(for: Sticker.self, Pack.self, Friend.self,
                                         configurations: ModelConfiguration(isStoredInMemoryOnly: true))
     SeedData.seedIfNeeded(container.mainContext)
     return PacksView()

@@ -6,9 +6,13 @@ struct BookView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(filter: #Predicate<Sticker> { $0.inBook }, sort: \Sticker.createdAt, order: .reverse)
     private var stickers: [Sticker]
+    /// Everything (incl. sealed copies + friends' catalogs), for collection progress.
+    @Query private var allStickers: [Sticker]
 
     @State private var filter: BookFilter = .all
     @State private var selected: Sticker?
+    @State private var showsProfile = false
+    private let people = People.shared
 
     private var filtered: [Sticker] {
         guard let kind = filter.kind else { return stickers }
@@ -39,6 +43,9 @@ struct BookView: View {
             .sheet(item: $selected) { sticker in
                 StickerDetailView(sticker: sticker)
             }
+            .sheet(isPresented: $showsProfile) {
+                ProfileView()
+            }
             .sensoryFeedback(.selection, trigger: filter)
         }
     }
@@ -46,14 +53,25 @@ struct BookView: View {
     // MARK: Sections
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text("Sticker Book")
-                .font(Theme.Fonts.display)
-                .foregroundStyle(Theme.pinkInk)
+        let progress = CollectionProgress(all: allStickers)
+        return VStack(alignment: .leading, spacing: Theme.Space.s) {
+            HStack(alignment: .center) {
+                Text("Sticker Book")
+                    .font(Theme.Fonts.display)
+                    .foregroundStyle(Theme.pinkInk)
+                Spacer(minLength: Theme.Space.s)
+                Button { showsProfile = true } label: {
+                    PersonAvatarView(image: people.meAvatar, size: 44)
+                }
+                .buttonStyle(PressScaleStyle())
+                .accessibilityLabel("Profile, \(people.meName)")
+            }
             HStack(spacing: Theme.Space.s) {
-                Text("\(stickers.count) \(stickers.count == 1 ? "sticker" : "stickers")")
+                Text("\(progress.collected) / \(progress.total) collected · \(progress.percent)%")
                     .font(Theme.Fonts.headline)
                     .foregroundStyle(Theme.ink)
+                    .monospacedDigit()
+                Spacer(minLength: 0)
                 let shiny = stickers.filter { $0.rarity.isShiny }.count
                 if shiny > 0 {
                     Label("\(shiny) shiny", systemImage: "sparkles")
@@ -61,6 +79,7 @@ struct BookView: View {
                         .foregroundStyle(Theme.pinkDeep)
                 }
             }
+            CollectionProgressBar(fraction: progress.fraction)
         }
         .padding(.top, Theme.Space.l)
     }
@@ -127,6 +146,11 @@ private struct BookCell: View {
         VStack(spacing: Theme.Space.s) {
             StickerView(sticker: sticker, size: 140, animatesEffects: false) // grid: still foil, no per-cell motion
                 .rotationEffect(.degrees(restingAngle))
+                .overlay(alignment: .bottomTrailing) {
+                    // Who made it: static avatar badge overlapping the sticker's corner.
+                    PersonAvatarView(image: People.shared.creator(of: sticker).image, size: 34)
+                        .offset(x: 2, y: 2)
+                }
                 .padding(.top, Theme.Space.s)
             Text(sticker.name)
                 .font(Theme.Fonts.headline)
@@ -205,7 +229,7 @@ private struct PressScaleStyle: ButtonStyle {
 
 #Preview("Book – empty") {
     BookView()
-        .modelContainer(try! ModelContainer(for: Sticker.self, Pack.self,
+        .modelContainer(try! ModelContainer(for: Sticker.self, Pack.self, Friend.self,
                                             configurations: ModelConfiguration(isStoredInMemoryOnly: true)))
 }
 #endif

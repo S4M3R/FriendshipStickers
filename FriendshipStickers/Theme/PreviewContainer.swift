@@ -7,7 +7,7 @@ import SwiftUI
 enum PreviewContainer {
     static let container: ModelContainer = {
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
-        let c = try! ModelContainer(for: Sticker.self, Pack.self, configurations: config)
+        let c = try! ModelContainer(for: Sticker.self, Pack.self, Friend.self, configurations: config)
         SeedData.seedIfNeeded(c.mainContext)
         return c
     }()

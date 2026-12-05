@@ -4,8 +4,9 @@ import SwiftData
 @main
 struct FriendshipStickersApp: App {
     let container: ModelContainer = {
-        let c = try! ModelContainer(for: Sticker.self, Pack.self)
+        let c = try! ModelContainer(for: Sticker.self, Pack.self, Friend.self)
         SeedData.seedIfNeeded(c.mainContext)
+        People.shared.reload(from: c.mainContext)
         return c
     }()
 

@@ -29,9 +29,10 @@ final class Pack {
         self.isMine = isMine
     }
 
-    /// Always an image: the stored cover, or the sender's generated avatar.
-    /// Decoded once and cached (views read this on every body pass).
+    /// Always an image: the user's profile picture on their own packs, else the stored cover,
+    /// or the sender's generated avatar. Decoded once and cached (views read this on every body pass).
     var coverImage: UIImage? {
+        if isMine || fromFriend == "You" { return People.shared.meAvatar }
         guard let data = coverImageData else { return FriendAvatar.image(for: fromFriend) }
         let key = "\(id.uuidString)-\(data.count)" as NSString
         if let hit = Self.coverCache.object(forKey: key) { return hit }
