@@ -6,14 +6,17 @@ struct StickerText: Codable, Sendable {
     var flavor: String
     var stats: [StickerStat]
     var rarity: Rarity
+    /// What the text model thinks the photo shows (person/place/thing). Nil when not classified.
+    var kind: StickerKind?
 
-    enum CodingKeys: String, CodingKey { case name, flavor, stats, rarity }
+    enum CodingKeys: String, CodingKey { case name, flavor, stats, rarity, kind }
 
-    init(name: String, flavor: String, stats: [StickerStat], rarity: Rarity) {
+    init(name: String, flavor: String, stats: [StickerStat], rarity: Rarity, kind: StickerKind? = nil) {
         self.name = name
         self.flavor = flavor
         self.stats = stats
         self.rarity = rarity
+        self.kind = kind
     }
 
     /// Lenient decoding: stat values may arrive as numbers or strings, rarity in any case.
@@ -25,6 +28,7 @@ struct StickerText: Codable, Sendable {
         stats = raw.map { StickerStat(name: $0.name, value: min(10, max(0, $0.value))) }
         let r = ((try? c.decode(String.self, forKey: .rarity)) ?? "common").lowercased()
         rarity = Rarity(rawValue: r) ?? .common
+        kind = (try? c.decode(String.self, forKey: .kind)).flatMap { StickerKind(classification: $0) }
     }
 
     private struct LooseStat: Decodable {

@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Make tab: live camera opens immediately -> pick a style -> shutter (or library photo)
 /// -> the frozen shot shrinks into a tilted sticker card and drops into processing -> Reveal.
-/// Friend stickers only for now (no story); place code paths stay in Services/Models.
+/// Snap anything (no story); the pipeline classifies it as a person, place or thing.
 struct CaptureView: View {
     var onFinished: () -> Void
 
@@ -111,7 +111,7 @@ struct CaptureView: View {
     private var controls: some View {
         VStack(spacing: Theme.Space.l) {
             HStack {
-                Text("Make a sticker")
+                Text("Snap anything")
                     .font(Theme.Fonts.headline)
                     .foregroundStyle(Theme.pinkInk)
                     .padding(.vertical, Theme.Space.s)
@@ -169,7 +169,7 @@ struct CaptureView: View {
             placeholderCard(
                 icon: "camera.badge.ellipsis",
                 title: "Camera's snoozing",
-                subtitle: "Let Stickers use the camera to snap your friends. Or pick a photo instead.",
+                subtitle: "Let Stickers use the camera to snap anything. Or pick a photo instead.",
                 action: {
                     Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -182,7 +182,7 @@ struct CaptureView: View {
             placeholderCard(
                 icon: "camera.fill",
                 title: "No camera here",
-                subtitle: "Pick a photo of a friend to make a sticker.",
+                subtitle: "Pick a photo of anything to make a sticker.",
                 action: {
                     PhotosPicker(selection: $libraryItem, matching: .images, photoLibrary: .shared()) {
                         Label("Choose a photo", systemImage: "photo.on.rectangle")
@@ -366,7 +366,7 @@ struct CaptureView: View {
     }
 
     private func makeSticker(from photo: UIImage) async {
-        let draft = await pipeline.make(photo: photo, kind: .friend, story: "", style: style)
+        let draft = await pipeline.make(photo: photo, kind: .thing, story: "", style: style)
         let sticker = draft.makeSticker(createdBy: "You")
         modelContext.insert(sticker)
         try? modelContext.save()

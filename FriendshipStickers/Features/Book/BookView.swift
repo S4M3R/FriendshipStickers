@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Book tab root: count header, Friends/Places/All chips, hand-placed sticker grid, detail sheet.
+/// Book tab root: count header, All/People/Places/Things chips, hand-placed sticker grid, detail sheet.
 struct BookView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(filter: #Predicate<Sticker> { $0.inBook }, sort: \Sticker.createdAt, order: .reverse)
@@ -75,7 +75,9 @@ struct BookView: View {
                     Label(f.label, systemImage: f.symbol)
                         .font(Theme.Fonts.headline)
                         .foregroundStyle(isOn ? Theme.pinkInk : Theme.inkSecondary)
-                        .padding(.horizontal, Theme.Space.l)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, Theme.Space.m)
                         .padding(.vertical, Theme.Space.s)
                         .background(Capsule().fill(isOn ? Theme.pink : Theme.pinkMist))
                         .overlay(Capsule().strokeBorder(isOn ? Theme.pinkDeep.opacity(0.4) : Theme.pink, lineWidth: 1))
@@ -168,17 +170,19 @@ private struct BookEmptyState: View {
     private var title: String {
         if bookIsEmpty { return "Your book is empty" }
         switch filter {
-        case .friends: return "No friends yet"
+        case .friends: return "No people yet"
         case .places: return "No places yet"
+        case .things: return "No things yet"
         case .all: return "Nothing here"
         }
     }
 
     private var message: String {
-        if bookIsEmpty { return "Snap a friend or a favorite place on the Make tab, or open a pack from a friend." }
+        if bookIsEmpty { return "Snap anything on the Make tab, or open a pack from a friend." }
         switch filter {
         case .friends: return "Turn your favorite humans into stickers on the Make tab."
         case .places: return "Sticker your favorite café, park or hideout on the Make tab."
+        case .things: return "Pets, snacks, mugs, plants: snap anything on the Make tab."
         case .all: return ""
         }
     }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Offline card text: plausible names, flavor, stats and weighted rarity from the story alone.
+/// Offline card text: plausible names, flavor, stats and weighted rarity from the story alone (any subject).
 enum FallbackTextGenerator {
     private static let stopwords: Set<String> = [
         "the", "and", "always", "never", "with", "that", "this", "they", "their", "she", "her", "his", "him",
@@ -38,7 +38,35 @@ enum FallbackTextGenerator {
         switch kind {
         case .friend: friend(story: story)
         case .place: place(name: placeName, story: story, context: placeContext)
+        case .thing: thing(story: story)
         }
+    }
+
+    // MARK: Thing
+
+    private static let thingTitles = ["Shiny", "Lil", "Cosmic", "Pocket", "Mystery", "Sparkly", "Turbo", "Royal"]
+    private static let thingNouns = [
+        "Treasure", "Trinket", "Gizmo", "Relic", "Doodad", "Curio", "Artifact", "Wonder", "Gadget", "Find",
+    ]
+    private static let thingFlavors = [
+        "Found in the wild. Now officially iconic.",
+        "Small thing, big main character energy.",
+        "Certified pink. Handle with glitter.",
+        "Rare spawn. Collect before it wanders off.",
+        "Ten out of ten, would sticker again.",
+        "Looks ordinary. Is secretly legendary.",
+    ]
+    private static let thingStats = ["Vibes", "Sparkle", "Charm", "Mystery", "Cuteness", "Chaos", "Shine", "Pocketability"]
+
+    /// Generic card for anything: works for a mug, a dog, a plant or a sandwich.
+    private static func thing(story: String) -> StickerText {
+        let keyword = tokens(story).max { $0.count < $1.count }
+        let noun = keyword.map { String($0.capitalized.prefix(14)) } ?? thingNouns.randomElement()!
+        let name = "\(thingTitles.randomElement()!) \(noun)"
+        let flavor = story.isEmpty ? thingFlavors.randomElement()! : clip(story)
+        let stats = thingStats.shuffled().prefix(3).map { StickerStat(name: $0, value: Int.random(in: 4...10)) }
+        return StickerText(name: name, flavor: flavor, stats: Array(stats), rarity: friendRarity(story: story),
+                           kind: .thing)
     }
 
     // MARK: Friend

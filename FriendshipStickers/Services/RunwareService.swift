@@ -13,8 +13,8 @@ enum RunwareService {
     /// Per-request cap; the pipeline also caps the whole step.
     static let timeout: TimeInterval = 12
 
-    /// `image`: friend -> subject cutout (flattened on white here); place -> the full photo.
-    static func stylize(_ image: UIImage, kind: StickerKind = .friend,
+    /// `image`: the lifted subject (flattened on white here) or, for scenes/places, the full photo.
+    static func stylize(_ image: UIImage, kind: StickerKind = .thing,
                         style: StickerStyle = .pinkGloss) async -> UIImage? {
         guard let key = Secrets.runware, style.usesAI else { return nil }
         guard let png = inputImage(from: image).pngData() else { return nil }
