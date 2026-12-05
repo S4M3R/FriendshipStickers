@@ -12,16 +12,14 @@ struct PackCardView: View {
     var faceUp: Bool
     var spins: Int = 0
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let motion = MotionManager.shared
 
     private var radius: CGFloat { Theme.Radius.card * 0.75 }
 
     var body: some View {
+        // Device tilt is read inside FlipView so motion updates don't rebuild this card's faces.
         FlipView(angle: faceUp ? 180 + 360 * Double(spins) : 0,
-                 tilt: motion.isActive && !reduceMotion
-                    ? CGSize(width: motion.tilt.width * 0.6, height: motion.tilt.height * 0.6) : .zero,
-                 cornerRadius: radius, thickness: 3) {
+                 cornerRadius: radius, thickness: 3, deviceTilt: 0.6) {
             CardBackView(cornerRadius: radius)
         } back: {
             front

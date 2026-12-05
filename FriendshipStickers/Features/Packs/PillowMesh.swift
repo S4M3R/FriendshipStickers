@@ -113,4 +113,25 @@ enum PillowMesh {
         let wrinkles = spec.wrinkle * sin(u * 2 * .pi * 9 + t * 5) * nearSeal * across
         return max(0, base + wrinkles)
     }
+
+    // MARK: - Cache (perf)
+
+    private static var cache: [String: SCNGeometry] = [:]
+
+    /// Same mesh as `geometry(...)`, built once per parameter set. Every pack uses identical
+    /// specs, so each new SCNView gets a shallow copy (shared vertex buffers, own materials)
+    /// instead of regenerating ~10k vertices + normals on the main thread.
+    static func cachedGeometry(_ spec: Spec, v0: Float, v1: Float, cols: Int = 72, rowsPerUnitV: Float = 90,
+                               inside: Bool = false) -> SCNGeometry {
+        let key = "\(spec)|\(v0)|\(v1)|\(cols)|\(rowsPerUnitV)|\(inside)"
+        let base: SCNGeometry
+        if let hit = cache[key] {
+            base = hit
+        } else {
+            base = geometry(spec, v0: v0, v1: v1, cols: cols, rowsPerUnitV: rowsPerUnitV, inside: inside)
+            cache[key] = base
+        }
+        // swiftlint:disable:next force_cast
+        return base.copy() as! SCNGeometry
+    }
 }

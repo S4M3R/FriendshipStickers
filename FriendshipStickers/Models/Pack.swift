@@ -30,9 +30,17 @@ final class Pack {
     }
 
     /// Always an image: the stored cover, or the sender's generated avatar.
+    /// Decoded once and cached (views read this on every body pass).
     var coverImage: UIImage? {
-        coverImageData.flatMap(UIImage.init(data:)) ?? FriendAvatar.image(for: fromFriend)
+        guard let data = coverImageData else { return FriendAvatar.image(for: fromFriend) }
+        let key = "\(id.uuidString)-\(data.count)" as NSString
+        if let hit = Self.coverCache.object(forKey: key) { return hit }
+        guard let image = UIImage(data: data) else { return FriendAvatar.image(for: fromFriend) }
+        Self.coverCache.setObject(image, forKey: key)
+        return image
     }
+
+    private static let coverCache = NSCache<NSString, UIImage>()
 
     /// Stickers ordered for reveal: rarest last.
     var revealOrder: [Sticker] { stickers.sorted { $0.rarity < $1.rarity } }

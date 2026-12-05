@@ -57,6 +57,15 @@ struct PackSceneView: UIViewRepresentable {
 
     /// Keeps the camera distance such that 100pt on screen = 1 unit at z = 0.
     final class FittedSCNView: SCNView {
+        /// Perf: TabView keeps the Packs tab alive, so without this every carousel pack kept
+        /// rendering at 60fps (and kept device motion running app-wide) on other tabs.
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            isPlaying = window != nil
+            rendersContinuously = window != nil
+            if window == nil { (delegate as? Coordinator)?.stopMotion() }
+        }
+
         override func layoutSubviews() {
             super.layoutSubviews()
             guard let cameraNode = pointOfView, let camera = cameraNode.camera, bounds.height > 0 else { return }
@@ -132,7 +141,7 @@ struct PackSceneView: UIViewRepresentable {
                                        puffTopV: sealV, puffBottomV: 1 - sealV)
 
             // Top strip: keeps everything above the zigzag tear.
-            let topGeometry = PillowMesh.geometry(spec, v0: 0, v1: tearV + zigDepth, rowsPerUnitV: 90)
+            let topGeometry = PillowMesh.cachedGeometry(spec, v0: 0, v1: tearV + zigDepth, rowsPerUnitV: 90)
             let topFront = material(front, keepSide: 1), topBack = material(back, keepSide: 1)
             topGeometry.materials = [topFront, topBack]
             let topNode = SCNNode(geometry: topGeometry)
@@ -143,7 +152,7 @@ struct PackSceneView: UIViewRepresentable {
             topHinge.addChildNode(topNode)
 
             // Body: everything below it.
-            let bodyGeometry = PillowMesh.geometry(spec, v0: tearV - zigDepth, v1: 1)
+            let bodyGeometry = PillowMesh.cachedGeometry(spec, v0: tearV - zigDepth, v1: 1)
             let bodyFront = material(front, keepSide: -1), bodyBack = material(back, keepSide: -1)
             bodyGeometry.materials = [bodyFront, bodyBack]
             bodyNode.geometry = bodyGeometry
@@ -167,7 +176,7 @@ struct PackSceneView: UIViewRepresentable {
 
         /// Inward-facing lining (pale foil), only visible through the torn opening.
         private func innerSkin(_ spec: PillowMesh.Spec, v0: Float, v1: Float, art: UIImage?, keepSide: Float) -> SCNNode {
-            let geometry = PillowMesh.geometry(spec, v0: v0, v1: v1, inside: true)
+            let geometry = PillowMesh.cachedGeometry(spec, v0: v0, v1: v1, inside: true)
             let lining = material(art, keepSide: keepSide, inside: true)
             tearMaterials.append(lining)
             geometry.materials = [lining, lining]

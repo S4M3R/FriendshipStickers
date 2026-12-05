@@ -56,7 +56,9 @@ final class MotionManager {
         smoothed.width += (target.width - smoothed.width) * 0.18
         smoothed.height += (target.height - smoothed.height) * 0.18
 
-        if abs(smoothed.width - tilt.width) > 0.003 || abs(smoothed.height - tilt.height) > 0.003 {
+        // Only publish visible changes (~0.5pt of foil travel): every write invalidates every
+        // view reading `tilt`, and sensor noise alone used to republish on every 60Hz sample.
+        if abs(smoothed.width - tilt.width) > 0.008 || abs(smoothed.height - tilt.height) > 0.008 {
             tilt = smoothed
         }
     }
