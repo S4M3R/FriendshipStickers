@@ -14,8 +14,6 @@ struct PackWrapperView: View {
     /// Printed on the front. Falls back to the sender's avatar so there's always an image.
     var cover: UIImage? = nil
     var showsTearLine: Bool = false
-    /// 0...1 how far the user has dragged along the tear line.
-    var tearProgress: CGFloat = 0
     var animatesSheen: Bool = true
     /// False renders just the foil + seals (the back of the 3D pack).
     var showsContent: Bool = true
@@ -30,7 +28,7 @@ struct PackWrapperView: View {
     private var C: CGFloat { Self.crimpHeight }
 
     private var bodyShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: Theme.Radius.pack, style: .continuous)
+        RoundedRectangle(cornerRadius: Theme.Radius.chip, style: .continuous)
     }
 
     var body: some View {
@@ -142,28 +140,34 @@ struct PackWrapperView: View {
         }
     }
 
+    /// A torn-open notch in the left edge plus a small printed "tear" hint: you rip the
+    /// pack from here by hand (no dashed cut line, no scissors).
     private var tearLine: some View {
-        let lineW = W - 36
-        return ZStack(alignment: .leading) {
+        ZStack(alignment: .topLeading) {
             Path { p in
-                p.move(to: CGPoint(x: 0, y: 8)); p.addLine(to: CGPoint(x: lineW, y: 8))
+                p.move(to: CGPoint(x: 0, y: Self.tearY - 6))
+                p.addLine(to: CGPoint(x: 9, y: Self.tearY))
+                p.addLine(to: CGPoint(x: 0, y: Self.tearY + 6))
+                p.closeSubpath()
             }
-            .stroke(Theme.pinkInk.opacity(0.6), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [6, 5]))
-            Capsule()
-                .fill(Theme.stickerBorder)
-                .frame(width: max(0, lineW * tearProgress), height: 3)
-            Image(systemName: "scissors")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(Theme.pinkInk)
-                .offset(x: -18 + lineW * tearProgress)
+            .fill(Theme.ink)
+            .blendMode(.destinationOut)
+
+            HStack(spacing: 3) {
+                Text("tear")
+                    .font(Theme.Fonts.caption).textCase(.uppercase).tracking(1)
+                Image(systemName: "chevron.right.2")
+                    .font(.system(size: 9, weight: .heavy))
+            }
+            .foregroundStyle(Theme.pinkInk.opacity(0.5))
+            .offset(x: 14, y: Self.tearY - 8)
         }
-        .frame(width: lineW, height: 16)
-        .offset(y: Self.tearY - 8)
+        .frame(width: W, height: H, alignment: .topLeading)
     }
 }
 
 #Preview {
-    PackWrapperView(fromFriend: "Maria", count: 3, showsTearLine: true, tearProgress: 0.4)
+    PackWrapperView(fromFriend: "Maria", count: 3, showsTearLine: true)
         .shadow(color: Theme.shadow, radius: 12, y: 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.background)

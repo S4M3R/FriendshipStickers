@@ -7,6 +7,12 @@ enum PackHaptics {
         g.prepare()
         g.impactOccurred()
     }
+    private static let rip = UIImpactFeedbackGenerator(style: .rigid)
+    /// One fiber giving way. Fire rapidly with uneven intensity for a ripping feel.
+    static func ripTick(_ intensity: CGFloat) {
+        rip.impactOccurred(intensity: min(1, max(0.2, intensity)))
+    }
+    static func prepareRip() { rip.prepare() }
     static func success() {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }

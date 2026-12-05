@@ -1,8 +1,8 @@
 import SwiftUI
 import SwiftData
 
-/// Full-screen pack opening: shake 3x → drag/tap the dashed tear line → top strip flies
-/// off → cards rise and fan out → flip one by one, rarest LAST after a pause with a flash,
+/// Full-screen pack opening: shake 3x → rip it open by hand from the notch (the strip peels
+/// away progressively with uneven rip haptics, then is yanked off) → cards rise and fan out → flip one by one, rarest LAST after a pause with a flash,
 /// sparkles and a success haptic → "Add to book".
 struct PackOpeningView: View {
     let pack: Pack
@@ -18,6 +18,8 @@ struct PackOpeningView: View {
     @State private var phase: Phase = .intro
     @State private var shake: Double = 0
     @State private var tearProgress: CGFloat = 0
+    /// Progress at which the last rip haptic fired.
+    @State private var ripTickAt: CGFloat = 0
     @State private var torn = false
     @State private var bodyGone = false
     @State private var risen: Set<Int> = []
@@ -83,7 +85,7 @@ struct PackOpeningView: View {
             .contentTransition(.opacity)
 
             Text(phase == .done ? "\(cards.count) new sticker\(cards.count == 1 ? "" : "s") for your book"
-                                : "Swipe along the dashed line to tear it open")
+                                : "Pull from the notch to rip it open")
                 .font(Theme.Fonts.body)
                 .foregroundStyle(Theme.inkSecondary)
                 .opacity(phase == .dealing ? 0 : 1)
@@ -104,7 +106,7 @@ struct PackOpeningView: View {
             HStack(spacing: Theme.Space.s) {
                 Image(systemName: "hand.point.up.left.fill")
                     .offset(x: hintPulse && !reduceMotion ? 14 : -14)
-                Text("Tear here")
+                Text("Rip it open")
             }
             .font(Theme.Fonts.headline)
             .foregroundStyle(Theme.pinkDeep)
@@ -178,7 +180,8 @@ struct PackOpeningView: View {
             .allowsHitTesting(phase == .ready)
     }
 
-    /// Drag (or tap) along the dashed line.
+    /// Rip by hand: drag from the notch across the top. Each bit of progress fires an uneven
+    /// rigid tick, like film fibers giving way. Tap still opens it in one go.
     private var tearHitArea: some View {
         Color.clear
             .contentShape(Rectangle())
@@ -188,8 +191,15 @@ struct PackOpeningView: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { v in
                         guard phase == .ready else { return }
+                        if v.translation == .zero { PackHaptics.prepareRip() }
                         let p = min(1, abs(v.translation.width) / (W * 0.7))
-                        if p > tearProgress { tearProgress = p }
+                        guard p > tearProgress else { return }
+                        // Stick-slip: a tick every few percent, each a slightly different strength.
+                        while ripTickAt + 0.045 <= p {
+                            ripTickAt += 0.045
+                            PackHaptics.ripTick(0.35 + 0.65 * CGFloat.random(in: 0...1) * (0.5 + ripTickAt / 2))
+                        }
+                        tearProgress = p
                         if tearProgress >= 1 { tear() }
                     }
                     .onEnded { v in
@@ -198,6 +208,9 @@ struct PackOpeningView: View {
                         if isTap || tearProgress > 0.5 {
                             tear()
                         } else {
+                            // Let go early: the strip settles back down.
+                            if tearProgress > 0 { PackHaptics.impact(.soft) }
+                            ripTickAt = 0
                             withAnimation(Theme.Motion.press) { tearProgress = 0 }
                         }
                     }
@@ -291,7 +304,7 @@ struct PackOpeningView: View {
     private func tear() {
         guard phase == .ready else { return }
         phase = .dealing
-        PackHaptics.impact(.medium)
+        PackHaptics.impact(.heavy) // the final yank
         withAnimation(reduceMotion ? .easeOut(duration: 0.25) : Theme.Motion.tear) {
             tearProgress = 1
             torn = true

@@ -2,8 +2,10 @@ import SceneKit
 import simd
 
 /// Builds the puffy foil-pack geometry: a front and a back surface that meet at the
-/// perimeter (z = 0), inflated in the middle like a sealed pillow pack. The crimped
-/// seals and the strip above the tear line stay flat, the body bulges out.
+/// perimeter, inflated like a sealed pillow pack from one crimp seal to the other.
+/// The seals are pressed flat but carry real ridges so light catches the crimp.
+/// `inside: true` builds the inner skin (slightly smaller, facing inward) that shows
+/// through the mouth once the pack is torn open.
 ///
 /// Coordinates: x right, y up, z toward the camera, in scene units.
 /// UVs: u 0→1 left→right, v 0→1 top→bottom (matches the wrapper art image).
@@ -14,15 +16,19 @@ enum PillowMesh {
         var height: Float
         /// Max bulge of each face, in scene units.
         var puff: Float
-        /// v where the bulge starts (just below the tear line) and ends (bottom seal).
+        /// v where the bulge starts (bottom of the top seal) and ends (top of the bottom seal).
         var puffTopV: Float
         var puffBottomV: Float
         /// Amplitude of the little wrinkles near the seals, in scene units.
-        var wrinkle: Float = 0.012
+        var wrinkle: Float = 0.008
+        /// Height of the pressed ridges on the crimp seals, and how many across.
+        var ridge: Float = 0.007
+        var ridges: Float = 36
     }
 
     /// Mesh for the slice of the pack between `v0` and `v1` (0 = top edge, 1 = bottom edge).
-    static func geometry(_ spec: Spec, v0: Float, v1: Float, cols: Int = 44, rowsPerUnitV: Float = 70) -> SCNGeometry {
+    static func geometry(_ spec: Spec, v0: Float, v1: Float, cols: Int = 72, rowsPerUnitV: Float = 90,
+                         inside: Bool = false) -> SCNGeometry {
         let rows = max(2, Int(((v1 - v0) * rowsPerUnitV).rounded(.up)))
         let stride = cols + 1
 
@@ -37,7 +43,7 @@ enum PillowMesh {
                 let v = v0 + (v1 - v0) * Float(r) / Float(rows)
                 for c in 0...cols {
                     let u = Float(c) / Float(cols)
-                    let z = height(spec, u, v)
+                    let z = height(spec, u, v) * (inside ? 0.96 : 1)
                     let x = (u - 0.5) * spec.width
                     let y = (0.5 - v) * spec.height
                     positions.append(SCNVector3(x, y, z * side))
@@ -48,7 +54,8 @@ enum PillowMesh {
                     let dzdv = (height(spec, u, v + e) - height(spec, u, v - e)) / (2 * e)
                     let dzdx = dzdu / spec.width
                     let dzdy = -dzdv / spec.height // v grows downward, y grows upward
-                    let n = simd_normalize(SIMD3<Float>(-dzdx * side, -dzdy * side, side))
+                    var n = simd_normalize(SIMD3<Float>(-dzdx * side, -dzdy * side, side))
+                    if inside { n = -n }
                     normals.append(SCNVector3(n.x, n.y, n.z))
 
                     // Back face is seen mirrored, so flip u to keep its art readable.
@@ -68,9 +75,11 @@ enum PillowMesh {
                 let b = a + 1                        // top-right
                 let d = a + UInt32(stride)           // bottom-left
                 let e = d + 1                        // bottom-right
-                front += [a, d, b, b, d, e]          // CCW seen from +z
-                back += [a + backOffset, b + backOffset, d + backOffset,
-                         b + backOffset, e + backOffset, d + backOffset] // CCW seen from -z
+                let outward: [UInt32] = [a, d, b, b, d, e]                       // CCW seen from +z
+                let backward: [UInt32] = [a, b, d, b, e, d].map { $0 + backOffset } // CCW seen from -z
+                // The inner skin faces the other way on both sides.
+                front += inside ? [a, b, d, b, e, d] : outward
+                back += inside ? [a, d, b, b, d, e].map { $0 + backOffset } : backward
             }
         }
 
@@ -87,17 +96,20 @@ enum PillowMesh {
         return geometry
     }
 
-    /// Bulge of one face at (u, v): 0 on the seals and edges, `puff` in the middle.
+    /// Bulge of one face at (u, v): ridged-flat on the seals, `puff` in the middle.
     static func height(_ spec: Spec, _ u: Float, _ v: Float) -> Float {
         let u = min(1, max(0, u))
-        guard v > spec.puffTopV, v < spec.puffBottomV else { return 0 }
+        guard v > spec.puffTopV, v < spec.puffBottomV else {
+            // Pressed crimp: fine vertical ridges.
+            return spec.ridge * (0.5 + 0.5 * cos(u * 2 * .pi * spec.ridges))
+        }
         let t = (v - spec.puffTopV) / (spec.puffBottomV - spec.puffTopV)
         // pow < 1 keeps the sides steep and the middle full, like an inflated wrapper.
         let across = pow(sin(.pi * u), 0.42)
-        let along = pow(sin(.pi * t), 0.5)
+        let along = pow(sin(.pi * t), 0.55)
         let base = spec.puff * across * along
         // Wrinkles where the film gets pinched into the seals.
-        let nearSeal = exp(-t * 11) + exp(-(1 - t) * 11)
+        let nearSeal = exp(-t * 8) + exp(-(1 - t) * 8)
         let wrinkles = spec.wrinkle * sin(u * 2 * .pi * 9 + t * 5) * nearSeal * across
         return max(0, base + wrinkles)
     }

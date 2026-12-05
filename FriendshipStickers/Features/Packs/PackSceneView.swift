@@ -80,7 +80,8 @@ struct PackSceneView: UIViewRepresentable {
         /// Top strip hangs from a hinge at the right end of the tear line.
         private let topHinge = SCNNode()
         private let bodyNode = SCNNode()
-        private var frontMaterials: [SCNMaterial] = []
+        /// Every wrapper material (outside + lining), for the tear uniforms.
+        private var tearMaterials: [SCNMaterial] = []
 
         var reduceMotion = false
         private var last: PackSceneView.Config?
@@ -124,15 +125,18 @@ struct PackSceneView: UIViewRepresentable {
             let back = Self.renderArt(PackWrapperView(fromFriend: config.fromFriend, count: config.count,
                                                       animatesSheen: false, showsContent: false))
 
+            // Inflated from seal to seal; the tear line cuts through the bulge, and the
+            // inner skin shows through the torn mouth.
+            let sealV = Float(PackWrapperView.crimpHeight / PackWrapperView.height)
             let spec = PillowMesh.Spec(width: W, height: H, puff: 0.26,
-                                       puffTopV: tearV + 0.02,
-                                       puffBottomV: Float(1 - PackWrapperView.crimpHeight / PackWrapperView.height))
+                                       puffTopV: sealV, puffBottomV: 1 - sealV)
 
             // Top strip: keeps everything above the zigzag tear.
             let topGeometry = PillowMesh.geometry(spec, v0: 0, v1: tearV + zigDepth, rowsPerUnitV: 90)
             let topFront = material(front, keepSide: 1), topBack = material(back, keepSide: 1)
             topGeometry.materials = [topFront, topBack]
             let topNode = SCNNode(geometry: topGeometry)
+            topNode.addChildNode(innerSkin(spec, v0: 0, v1: tearV + zigDepth, art: back, keepSide: 1))
             let tearYUnits = (0.5 - tearV) * H
             topHinge.position = SCNVector3(W / 2, tearYUnits, 0)
             topNode.position = SCNVector3(-W / 2, -tearYUnits, 0)
@@ -143,8 +147,9 @@ struct PackSceneView: UIViewRepresentable {
             let bodyFront = material(front, keepSide: -1), bodyBack = material(back, keepSide: -1)
             bodyGeometry.materials = [bodyFront, bodyBack]
             bodyNode.geometry = bodyGeometry
+            bodyNode.addChildNode(innerSkin(spec, v0: tearV - zigDepth, v1: 1, art: back, keepSide: -1))
 
-            frontMaterials = [topFront, bodyFront]
+            tearMaterials += [topFront, topBack, bodyFront, bodyBack]
             shakeNode.addChildNode(topHinge)
             shakeNode.addChildNode(bodyNode)
             tiltNode.addChildNode(shakeNode)
@@ -160,12 +165,21 @@ struct PackSceneView: UIViewRepresentable {
             return renderer.uiImage
         }
 
-        private func material(_ art: UIImage?, keepSide: Float) -> SCNMaterial {
+        /// Inward-facing lining (pale foil), only visible through the torn opening.
+        private func innerSkin(_ spec: PillowMesh.Spec, v0: Float, v1: Float, art: UIImage?, keepSide: Float) -> SCNNode {
+            let geometry = PillowMesh.geometry(spec, v0: v0, v1: v1, inside: true)
+            let lining = material(art, keepSide: keepSide, inside: true)
+            tearMaterials.append(lining)
+            geometry.materials = [lining, lining]
+            return SCNNode(geometry: geometry)
+        }
+
+        private func material(_ art: UIImage?, keepSide: Float, inside: Bool = false) -> SCNMaterial {
             let m = SCNMaterial()
             m.lightingModel = .physicallyBased
             m.diffuse.contents = art
             m.diffuse.mipFilter = .linear
-            m.metalness.contents = 0.04
+            m.metalness.contents = inside ? 0.55 : 0.04
             m.roughness.contents = 0.32
             m.clearCoat.contents = 0.55
             m.clearCoatRoughness.contents = 0.05
@@ -177,31 +191,33 @@ struct PackSceneView: UIViewRepresentable {
             m.setValue(NSNumber(value: keepSide), forKey: "keepSide")
             m.setValue(NSNumber(value: zigDepth), forKey: "zigDepth")
             m.setValue(NSNumber(value: 0.45), forKey: "holoStrength")
-            m.setValue(NSNumber(value: 0), forKey: "tearProgress")
-            m.setValue(NSNumber(value: 0), forKey: "showProgress")
-            let lineInset = Float(18 / PackWrapperView.width)
-            m.setValue(NSNumber(value: lineInset), forKey: "lineStartU")
-            m.setValue(NSNumber(value: 1 - lineInset), forKey: "lineEndU")
+            m.setValue(NSNumber(value: 0), forKey: "rimExtent")
+            m.setValue(NSNumber(value: inside ? 1 : 0), forKey: "inside")
+            var r: CGFloat = 1, g: CGFloat = 1, b: CGFloat = 1, a: CGFloat = 1
+            UIColor(Theme.pinkSoft).getRed(&r, green: &g, blue: &b, alpha: &a)
+            m.setValue(NSValue(scnVector3: SCNVector3(Float(r), Float(g), Float(b))), forKey: "liningColor")
             return m
         }
 
-        /// Cuts the silhouette from the art's alpha, splits top/body along a zigzag tear,
-        /// adds view-angle holo iridescence, and draws the white tear-progress line.
+        /// Cuts the silhouette from the art's alpha, splits top/body along a ragged rip
+        /// (irregular, not a ruler-straight cut), adds view-angle holo iridescence, and
+        /// shows a white torn-foil fringe along the rip wherever it has actually torn
+        /// (`rimExtent` sweeps left → right with the finger).
         private static let surfaceShader = """
         #pragma arguments
         float tearV;
         float keepSide;
         float zigDepth;
         float holoStrength;
-        float tearProgress;
-        float showProgress;
-        float lineStartU;
-        float lineEndU;
+        float rimExtent;
+        float inside;
+        float3 liningColor;
         #pragma body
         float2 uv = _surface.diffuseTexcoord;
         if (_surface.diffuse.a < 0.5) { discard_fragment(); }
-        float zig = abs(fract(uv.x * 22.0) - 0.5) * 2.0;
-        float edge = tearV + (zig - 0.5) * zigDepth;
+        float rag = 0.5 * sin(uv.x * 71.0) + 0.3 * sin(uv.x * 197.0 + 1.3)
+                  + 0.25 * sin(uv.x * 29.0 + 2.1) + 0.12 * sin(uv.x * 433.0 + 0.7);
+        float edge = tearV + rag * zigDepth * 0.45;
         if (keepSide > 0.5 && uv.y > edge) { discard_fragment(); }
         if (keepSide < -0.5 && uv.y < edge) { discard_fragment(); }
 
@@ -215,9 +231,12 @@ struct PackSceneView: UIViewRepresentable {
         _surface.diffuse.rgb = mix(_surface.diffuse.rgb, _surface.diffuse.rgb * holo * 1.1,
                                    holoStrength * (0.5 + 0.5 * fresnel));
 
-        if (showProgress > 0.5 && abs(uv.y - tearV) < 0.0045
-            && uv.x > lineStartU && uv.x < mix(lineStartU, lineEndU, tearProgress)) {
-            _surface.diffuse = float4(1.0, 1.0, 1.0, 1.0);
+        if (inside > 0.5) { _surface.diffuse.rgb = liningColor; }
+
+        // Torn-foil fringe: the white layer exposed along the rip, slightly fibrous.
+        float fiber = fract(sin(uv.x * 913.0) * 43758.5453);
+        if (uv.x < rimExtent && abs(uv.y - edge) < 0.004 + 0.006 * fiber) {
+            _surface.diffuse.rgb = mix(_surface.diffuse.rgb, float3(1.0), 0.85);
         }
         """
 
@@ -227,9 +246,19 @@ struct PackSceneView: UIViewRepresentable {
             defer { last = config }
             let previous = last
 
-            for m in frontMaterials {
-                m.setValue(NSNumber(value: Float(config.tearProgress)), forKey: "tearProgress")
-                m.setValue(NSNumber(value: config.showsTearLine && !config.torn ? 1 : 0), forKey: "showProgress")
+            let rim: Float = config.torn ? 1.2 : (config.showsTearLine ? Float(config.tearProgress) * 1.08 : 0)
+            for m in tearMaterials { m.setValue(NSNumber(value: rim), forKey: "rimExtent") }
+
+            // Peel: while ripping, the strip lifts away from the notch (left) toward you,
+            // still attached at the far end, so the rip opens progressively.
+            if !config.torn, previous == nil || previous?.tearProgress != config.tearProgress {
+                let p = Float(pow(Double(config.tearProgress), 1.3))
+                let releasing = config.tearProgress < (previous?.tearProgress ?? 0)
+                SCNTransaction.begin()
+                SCNTransaction.animationDuration = previous == nil ? 0 : (releasing ? 0.35 : 0.08)
+                SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: releasing ? .easeOut : .linear)
+                topHinge.eulerAngles = reduceMotion ? SCNVector3Zero : SCNVector3(-0.35 * p, 0.55 * p, -0.2 * p)
+                SCNTransaction.commit()
             }
 
             if previous == nil || previous?.shake != config.shake {
@@ -243,15 +272,16 @@ struct PackSceneView: UIViewRepresentable {
 
             if config.torn != (previous?.torn ?? false) {
                 SCNTransaction.begin()
-                SCNTransaction.animationDuration = previous == nil ? 0 : (reduceMotion ? 0.25 : 0.6)
+                SCNTransaction.animationDuration = previous == nil ? 0 : (reduceMotion ? 0.25 : 0.5)
                 SCNTransaction.animationTimingFunction = CAMediaTimingFunction(name: .easeOut)
                 if config.torn {
                     if !reduceMotion {
-                        // Rips off the hinge, tumbles up and toward the camera.
-                        topHinge.eulerAngles = SCNVector3(0.7, 0.5, -0.26)
-                        topHinge.position.x -= 0.4
-                        topHinge.position.y += 3.0
-                        topHinge.position.z += 0.8
+                        // The last fibers give: the strip is yanked off in the pull direction,
+                        // tumbling up and toward the camera.
+                        topHinge.eulerAngles = SCNVector3(-1.3, 1.1, -0.7)
+                        topHinge.position.x += 1.6
+                        topHinge.position.y += 2.6
+                        topHinge.position.z += 1.2
                     }
                     topHinge.opacity = 0
                 }

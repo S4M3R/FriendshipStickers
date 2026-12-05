@@ -27,7 +27,7 @@ enum PackStudioEnvironment {
                 UIBezierPath(roundedRect: rect, cornerRadius: 24).fill()
                 cg.restoreGState()
             }
-            softbox(CGRect(x: 420, y: 80, width: 150, height: 90), alpha: 0.9, blur: 30)
+            softbox(CGRect(x: 440, y: 95, width: 110, height: 60), alpha: 0.6, blur: 60)
             softbox(CGRect(x: 120, y: 120, width: 70, height: 220), alpha: 0.85, blur: 30)
             softbox(CGRect(x: 760, y: 90, width: 120, height: 60), alpha: 0.9, blur: 24)
             softbox(CGRect(x: 0, y: 300, width: 1024, height: 18), alpha: 0.35, blur: 20)
