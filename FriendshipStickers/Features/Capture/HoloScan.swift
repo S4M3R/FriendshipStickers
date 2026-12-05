@@ -8,6 +8,19 @@ struct HoloScan: View {
     /// Fraction of each period spent sweeping; the rest is a pause.
     var sweepFraction: Double = 0.62
 
+    /// Holo colors at ~40% with a clear lead-in/out (what the old mask did), computed once.
+    private static let foilStops: [Gradient.Stop] = {
+        let colors = Theme.holoColors
+        let n = max(1, colors.count - 1)
+        var stops: [Gradient.Stop] = [.init(color: .clear, location: 0)]
+        for (i, c) in colors.enumerated() {
+            let fade = i == 0 || i == n ? 0.15 : 0.4
+            stops.append(.init(color: c.opacity(fade), location: 0.12 + 0.76 * Double(i) / Double(n)))
+        }
+        stops.append(.init(color: .clear, location: 1))
+        return stops
+    }()
+
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
@@ -18,27 +31,19 @@ struct HoloScan: View {
             let visible = p < sweepFraction ? sin(s * .pi) : 0
 
             ZStack {
-                // Foil tint trailing the band.
-                LinearGradient(colors: Theme.holoColors, startPoint: .leading, endPoint: .trailing)
+                // Foil tint trailing the band. Fades at both ends via its own opacity stops and is
+                // alpha-blended: the old `.mask` + `.overlay`/`.screen` blend modes each cost an
+                // offscreen render pass per frame on the moving 3D card.
+                LinearGradient(stops: Self.foilStops, startPoint: .leading, endPoint: .trailing)
                     .frame(width: w * 0.7, height: h * 1.8)
-                    .mask(
-                        LinearGradient(stops: [
-                            .init(color: .clear, location: 0),
-                            .init(color: .black, location: 0.55),
-                            .init(color: .black, location: 0.85),
-                            .init(color: .clear, location: 1),
-                        ], startPoint: .leading, endPoint: .trailing)
-                    )
-                    .blendMode(.overlay)
                 // Bright leading edge of the scan.
                 LinearGradient(stops: [
                     .init(color: Theme.stickerBorder.opacity(0), location: 0),
-                    .init(color: Theme.stickerBorder.opacity(0.85), location: 0.5),
+                    .init(color: Theme.stickerBorder.opacity(0.7), location: 0.5),
                     .init(color: Theme.stickerBorder.opacity(0), location: 1),
                 ], startPoint: .leading, endPoint: .trailing)
                     .frame(width: w * 0.12, height: h * 1.8)
                     .offset(x: w * 0.3)
-                    .blendMode(.screen)
             }
             .rotationEffect(.degrees(20))
             .offset(x: x)

@@ -37,6 +37,8 @@ struct CaptureView: View {
     @State private var madeSticker: Sticker?
     @State private var showReveal = false
     @State private var madeCount = 0
+    /// True once the reveal fully covers the processing screen: freezes its animations.
+    @State private var processingPaused = false
 
     var body: some View {
         ZStack {
@@ -53,12 +55,12 @@ struct CaptureView: View {
             .ignoresSafeArea()
 
             if phase == .processing {
-                ProcessingView(photo: frozen, stage: pipeline.stage, cardSlot: cardSpace)
+                ProcessingView(photo: frozen, stage: pipeline.stage, cardSlot: cardSpace, isPaused: processingPaused)
                     .transition(.opacity)
             }
 
             if let frozen {
-                CaptureCard(image: frozen, isCard: cardLanded)
+                CaptureCard(image: frozen, isCard: cardLanded, isPaused: processingPaused)
                     .matchedGeometryEffect(id: cardLanded ? CaptureCard.slotID : CaptureCard.fullID,
                                            in: cardSpace, isSource: false)
                     .scaleEffect(cardLanded && !cardSettled ? 1.1 : 1)
@@ -95,6 +97,14 @@ struct CaptureView: View {
         .onChange(of: libraryItem) { _, item in
             guard let item else { return }
             Task { await loadLibraryItem(item) }
+        }
+        .onChange(of: showReveal) { _, shown in
+            guard shown else { return }
+            // After the cover has slid up, stop the float/scan/glitter clocks running underneath.
+            Task {
+                try? await Task.sleep(for: .milliseconds(700))
+                if showReveal { processingPaused = true }
+            }
         }
         .fullScreenCover(isPresented: $showReveal) {
             if let madeSticker {
@@ -342,13 +352,22 @@ struct CaptureView: View {
     /// Frozen photo full screen -> shrinks into a tilted sticker card -> drops into processing.
     /// Starts the pipeline right away; the animation runs alongside it (~0.8s).
     private func land(_ image: UIImage) async {
+        // Pipeline gets the full-res photo; it does all of its heavy work off the main actor.
+        Task { await makeSticker(from: image) }
+
+        // The flying/floating card only needs a screen-sized, pre-decoded copy. Drawing the
+        // 2048px photo (or a lazily decoded 12-48MP library image) inside the per-frame 3D card
+        // meant uploading/sampling a huge texture and, for library photos, decoding on main.
+        let display = await Task.detached(priority: .userInitiated) {
+            Self.displayImage(image)
+        }.value
+
         cardLanded = false
         cardSettled = false
         cardVisible = !reduceMotion
-        frozen = image
+        processingPaused = false
+        frozen = display
         withAnimation(.easeInOut(duration: 0.3)) { phase = .processing }
-
-        Task { await makeSticker(from: image) }
 
         // Let the processing view (and its card slot) lay out before flying to it.
         try? await Task.sleep(for: .milliseconds(30))
@@ -363,6 +382,22 @@ struct CaptureView: View {
         try? await Task.sleep(for: .milliseconds(380))
         withAnimation(Theme.Motion.drop) { cardSettled = true }
         landCount += 1
+    }
+
+    /// Decoded copy, longest side <= 1000px (full-screen freeze for ~0.4s, then a 170pt card).
+    nonisolated private static func displayImage(_ image: UIImage) -> UIImage {
+        let w = image.size.width * image.scale, h = image.size.height * image.scale
+        let longest = max(w, h)
+        guard longest > 0 else { return image }
+        let k = min(1, 1000 / longest)
+        let target = CGSize(width: (image.size.width * k * image.scale).rounded(),
+                            height: (image.size.height * k * image.scale).rounded())
+        if let thumb = image.preparingThumbnail(of: target) { return thumb }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: target, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: target))
+        }
     }
 
     private func makeSticker(from photo: UIImage) async {
@@ -388,6 +423,7 @@ struct CaptureView: View {
         cardLanded = false
         cardSettled = false
         cardVisible = true
+        processingPaused = false
         isShooting = false
         libraryItem = nil
     }

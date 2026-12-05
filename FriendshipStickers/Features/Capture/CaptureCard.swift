@@ -15,17 +15,20 @@ struct CaptureCard: View {
     let image: UIImage
     /// false: full screen, no border. true: card with thick white sticker border + shadow.
     let isCard: Bool
+    /// Freezes the float/scan clock (e.g. while the reveal covers the processing screen).
+    var isPaused = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var landedAt: Date?
 
     private let borderWidth: CGFloat = 9
     private let thickness: CGFloat = 8
-    private let edgeLayers = 6
+    /// Each layer is two 3D-transformed shapes per frame; 3 still reads as solid card stock.
+    private let edgeLayers = 3
     private let perspective: CGFloat = 0.45
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: nil, paused: !isCard)) { context in
+        TimelineView(.animation(minimumInterval: nil, paused: !isCard || isPaused)) { context in
             let date = context.date
             let pose = (isCard && !reduceMotion)
                 ? CardFloat.pose(at: date, since: landedAt, tilt: MotionManager.shared.tilt)
@@ -70,10 +73,9 @@ struct CaptureCard: View {
                 .modifier(CardTilt3D(yaw: pose.yaw, pitch: pose.pitch, perspective: perspective))
         }
         .offset(y: -pose.lift)
-        .shadow(color: isCard ? Theme.shadow : .clear,
-                radius: 10 + pose.lift * 0.6,
-                x: CGFloat(-pose.yaw) * 0.5,
-                y: 8 + pose.lift * 0.9)
+        // No `.shadow` here: a shadow on this animated 3D group (with a radius changing every
+        // frame) forced an offscreen render pass per frame. ProcessingStage's contact shadow
+        // grounds the card instead.
     }
 
     private func face(shape: RoundedRectangle, pose: CardFloat.Pose, time: Double, amount: Double) -> some View {
@@ -129,12 +131,12 @@ struct CaptureCard: View {
             let w = geo.size.width, h = geo.size.height
             let sx = CGFloat(pose.yaw / 16), sy = CGFloat((pose.pitch - 6) / 12)
             ZStack {
-                RadialGradient(colors: [Theme.stickerBorder.opacity(0.35), Theme.stickerBorder.opacity(0)],
+                RadialGradient(colors: [Theme.stickerBorder.opacity(0.28), Theme.stickerBorder.opacity(0)],
                                center: UnitPoint(x: 0.3 - sx * 0.4, y: 0.2 + sy * 0.4),
                                startRadius: 0, endRadius: max(w, h) * 0.5)
                 LinearGradient(stops: [
                     .init(color: Theme.stickerBorder.opacity(0), location: 0),
-                    .init(color: Theme.stickerBorder.opacity(0.55), location: 0.5),
+                    .init(color: Theme.stickerBorder.opacity(0.42), location: 0.5),
                     .init(color: Theme.stickerBorder.opacity(0), location: 1),
                 ], startPoint: .leading, endPoint: .trailing)
                 .frame(width: w * 0.35, height: h * 1.6)
@@ -144,7 +146,7 @@ struct CaptureCard: View {
             .frame(width: w, height: h)
             .opacity(pose.amount)
         }
-        .blendMode(.screen)
+        // Plain alpha blending (was `.screen`): blend modes need an offscreen pass every frame.
         .clipShape(shape)
         .allowsHitTesting(false)
     }
