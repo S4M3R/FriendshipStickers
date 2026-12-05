@@ -53,7 +53,7 @@ xcodebuild -project FriendshipStickers.xcodeproj -scheme FriendshipStickers \
 ```
 On device: set your Team in Signing & Capabilities (or `DEVELOPMENT_TEAM` in `Secrets.xcconfig`), plug in the iPhone, Run.
 
-Keys are read at runtime from Info.plist entries populated by the xcconfig (`RUNWARE_API_KEY`, `OPENAI_API_KEY`, `CONTEXTDEV_API_KEY`) via `Secrets.swift`.
+Keys are read at runtime from Info.plist entries populated by the xcconfig (`RUNWARE_API_KEY`, `OPENAI_API_KEY`, `CONTEXT_DEV_API_KEY`) via `Secrets.swift`.
 
 ## Conventions
 - Swift 5.9+, SwiftUI only (UIKit only where needed: image picker/camera).

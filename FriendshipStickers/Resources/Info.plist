@@ -6,7 +6,7 @@
 	<string>$(RUNWARE_API_KEY)</string>
 	<key>OPENAI_API_KEY</key>
 	<string>$(OPENAI_API_KEY)</string>
-	<key>CONTEXTDEV_API_KEY</key>
-	<string>$(CONTEXTDEV_API_KEY)</string>
+	<key>CONTEXT_DEV_API_KEY</key>
+	<string>$(CONTEXT_DEV_API_KEY)</string>
 </dict>
 </plist>
