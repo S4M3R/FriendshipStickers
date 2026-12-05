@@ -160,38 +160,22 @@ struct PackOpeningView: View {
                     .zIndex(30)
             }
 
-            packBody.zIndex(10)
-            packTop.zIndex(11)
+            pack3D.zIndex(10)
             tearHitArea.zIndex(12)
         }
         .frame(maxWidth: .infinity)
         .frame(height: 440)
     }
 
-    private var packBody: some View {
-        PackWrapperView(fromFriend: pack.fromFriend, count: cards.count,
-                        showsTearLine: !torn, tearProgress: tearProgress)
-            .mask(TornSplitShape(splitY: tearY, isTop: false))
-            .shadow(color: Theme.shadow, radius: 12, y: 10)
-            .rotationEffect(.degrees(shake))
-            .offset(x: shake * 1.5)
-            .offset(y: bodyGone && !reduceMotion ? 520 : 0)
-            .opacity(bodyGone ? 0 : 1)
+    /// Real-3D pack: shake, tear (top strip tumbles off its hinge) and drop all happen in
+    /// SceneKit. Big canvas so the flying strip isn't clipped by the stage.
+    private var pack3D: some View {
+        Pack3DView(config: .init(fromFriend: pack.fromFriend, count: cards.count,
+                                 showsTearLine: true, tearProgress: tearProgress,
+                                 shake: shake, torn: torn, bodyGone: bodyGone, bobs: false),
+                   canvasPadding: 260)
             .onTapGesture { tear() }
-    }
-
-    private var packTop: some View {
-        PackWrapperView(fromFriend: pack.fromFriend, count: cards.count,
-                        showsTearLine: true, tearProgress: tearProgress)
-            .mask(TornSplitShape(splitY: tearY, isTop: true))
-            .shadow(color: Theme.shadow, radius: 8, y: 4)
-            .rotationEffect(.degrees(shake))
-            .offset(x: shake * 1.5)
-            .rotationEffect(.degrees(torn && !reduceMotion ? -15 : 0),
-                            anchor: UnitPoint(x: 1, y: tearY / H))
-            .offset(x: torn && !reduceMotion ? -40 : 0, y: torn && !reduceMotion ? -300 : 0)
-            .opacity(torn ? 0 : 1)
-            .allowsHitTesting(false)
+            .allowsHitTesting(phase == .ready)
     }
 
     /// Drag (or tap) along the dashed line.

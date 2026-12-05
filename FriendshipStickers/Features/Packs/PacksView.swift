@@ -60,7 +60,7 @@ struct PacksView: View {
                 }
             }
             .padding(.horizontal, Theme.Space.xl)
-            .padding(.vertical, Theme.Space.xl)
+            .padding(.vertical, Theme.Space.xxl * 1.5) // room for 3D tilt + ground shadow
             .scrollTargetLayout()
         }
         .scrollTargetBehavior(.viewAligned)
@@ -125,25 +125,14 @@ struct PacksView: View {
     }
 }
 
-/// A pack wrapper with a gentle idle bob (off under Reduce Motion).
+/// A 3D pack with a gentle idle bob and tilt/sway (both off under Reduce Motion).
 private struct BobbingPack: View {
     let pack: Pack
     let index: Int
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var up = false
 
     var body: some View {
-        PackWrapperView(fromFriend: pack.fromFriend, count: pack.stickers.count)
-            .shadow(color: Theme.shadow, radius: 12, y: 10)
-            .rotationEffect(.degrees(index.isMultiple(of: 2) ? -2 : 2))
-            .offset(y: up ? -6 : 6)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)
-                    .delay(Double(index) * 0.3)) {
-                    up = true
-                }
-            }
+        Pack3DView(config: .init(fromFriend: pack.fromFriend, count: pack.stickers.count,
+                                 phase: Double(index) * 1.7))
     }
 }
 

@@ -15,6 +15,8 @@ struct PackWrapperView: View {
     /// 0...1 how far the user has dragged along the tear line.
     var tearProgress: CGFloat = 0
     var animatesSheen: Bool = true
+    /// False renders just the foil + seals (the back of the 3D pack).
+    var showsContent: Bool = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sheen = false
@@ -63,7 +65,7 @@ struct PackWrapperView: View {
             crimp(.top)
             crimp(.bottom).offset(y: H - C)
 
-            content
+            if showsContent { content }
             if showsTearLine { tearLine }
         }
         .frame(width: W, height: H, alignment: .top)
