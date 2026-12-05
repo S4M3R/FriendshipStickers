@@ -71,6 +71,41 @@ final class StickerPipeline {
                             story: storyField, stats: text.stats, rarity: text.rarity)
     }
 
+    /// Image-only pass (no card text, no model): cutout + white die-cut border + the chosen style,
+    /// with the same fallbacks and timeouts as `make`. Used for the profile picture. Never fails:
+    /// worst case it returns the local pink-tinted cutout. Output is downscaled to `maxSide` px.
+    nonisolated static func stylizeOnly(photo: UIImage, style: StickerStyle,
+                                        maxSide: CGFloat = 512) async -> UIImage {
+        let cut = await CutoutService.cutout(photo)
+        let local = await Task.detached(priority: .userInitiated) {
+            CutoutService.addBorder(to: PinkTintStyler.style(cut.subject))
+        }.value
+        var result = local
+        if style.usesAI, Secrets.openAI != nil || Secrets.runware != nil {
+            let input = cut.isClearSubject ? cut.subject : photo
+            if let styled = await remoteStyle(image: input, kind: .friend, style: style,
+                                              budget: totalBudget - 2) {
+                result = styled
+            }
+        }
+        let final = result
+        return await Task.detached(priority: .userInitiated) { downscaled(final, maxSide: maxSide) }.value
+    }
+
+    /// Keeps transparency; no-op when already small enough.
+    nonisolated private static func downscaled(_ image: UIImage, maxSide: CGFloat) -> UIImage {
+        let w = image.size.width * image.scale, h = image.size.height * image.scale
+        let longest = max(w, h)
+        guard longest > maxSide, longest > 0 else { return image }
+        let k = maxSide / longest
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: w * k, height: h * k), format: format).image { _ in
+            image.draw(in: CGRect(x: 0, y: 0, width: w * k, height: h * k))
+        }
+    }
+
     /// AI restyle: OpenAI GPT Image (transparent, just trimmed) -> else Runware Nano Banana 2 Lite
     /// (white background, re-cut with Vision). Nil -> caller uses the local pink tint.
     nonisolated private static func remoteStyle(image: UIImage, kind: StickerKind, style: StickerStyle,
