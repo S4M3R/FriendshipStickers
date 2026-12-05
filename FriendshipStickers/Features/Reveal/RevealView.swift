@@ -1,12 +1,14 @@
 import SwiftUI
 
 /// Peel → rise → drop/land reveal for a freshly made sticker (DESIGN.md motion spec, ≤2.5s).
-/// Presented full screen by the capture flow. Calls `onDone` when the user taps "Add to book".
+/// Presented full screen by the capture flow. "Add to a pack" opens the mandatory pack chooser;
+/// once a pack is picked the sticker drops into it and `onDone` is called.
 struct RevealView: View {
     let sticker: Sticker
     var onDone: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.modelContext) private var modelContext
 
     // Sticker motion
     @State private var appeared = false
@@ -22,6 +24,12 @@ struct RevealView: View {
     @State private var landTick = 0
     @State private var successTick = 0
     @State private var burstTick = 0
+    // Pack step
+    @State private var showChooser = false
+    @State private var chosenPack: Pack?
+    @State private var dropping = false
+    @State private var packBump = false
+    @State private var packTick = 0
 
     private let stickerSize: CGFloat = 240
 
@@ -38,7 +46,9 @@ struct RevealView: View {
                                           anchor: .bottomLeading, perspective: 0.5)
                         .scaleEffect(scale)
                         .offset(y: lift)
-                        .opacity(appeared ? 1 : 0)
+                        .scaleEffect(dropping ? 0.2 : 1)
+                        .offset(y: dropping ? 430 : 0)
+                        .opacity(appeared ? (dropping ? 0 : 1) : 0)
                 }
                 .frame(height: stickerSize + Theme.Space.xxl)
 
@@ -68,18 +78,34 @@ struct RevealView: View {
 
                 }
                 .padding(.horizontal, Theme.Space.xl)
+                .opacity(chosenPack == nil ? 1 : 0)
 
                 Spacer(minLength: Theme.Space.l)
 
-                Button(action: onDone) {
-                    Label("Add to book", systemImage: "book.closed.fill")
+                if let chosenPack {
+                    VStack(spacing: Theme.Space.xs) {
+                        MiniPackView(pack: chosenPack, width: 96)
+                            .scaleEffect(x: packBump ? 1.08 : 1, y: packBump ? 0.94 : 1, anchor: .bottom)
+                        Text("Added to \(chosenPack.title)")
+                            .font(Theme.Fonts.headline)
+                            .foregroundStyle(Theme.pinkInk)
+                    }
+                    .padding(.bottom, Theme.Space.l)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                } else {
+                    Button { showChooser = true } label: {
+                        Label("Add to a pack", systemImage: "shippingbox.fill")
+                    }
+                    .buttonStyle(PinkButtonStyle())
+                    .padding(.horizontal, Theme.Space.xl)
+                    .padding(.bottom, Theme.Space.l)
+                    .modifier(StaggerIn(visible: step >= 5))
+                    .disabled(step < 5)
                 }
-                .buttonStyle(PinkButtonStyle())
-                .padding(.horizontal, Theme.Space.xl)
-                .padding(.bottom, Theme.Space.l)
-                .modifier(StaggerIn(visible: step >= 5))
-                .disabled(step < 5)
             }
+        }
+        .sheet(isPresented: $showChooser) {
+            PackChooserSheet(sticker: sticker, onChoose: choose)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
@@ -99,7 +125,39 @@ struct RevealView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: peelTick)
         .sensoryFeedback(.impact(weight: .heavy), trigger: landTick)
         .sensoryFeedback(.success, trigger: successTick)
+        .sensoryFeedback(.success, trigger: packTick)
         .task { await runSequence() }
+    }
+
+    /// Files the sticker into `pack` (it stays in the book), then plays the drop-into-pack beat.
+    private func choose(_ pack: Pack) {
+        sticker.pack = pack
+        sticker.inBook = true
+        try? modelContext.save()
+        showChooser = false
+        Task { await dropIntoPack(pack) }
+    }
+
+    @MainActor
+    private func dropIntoPack(_ pack: Pack) async {
+        try? await Task.sleep(for: .milliseconds(350)) // let the sheet slide away
+        if reduceMotion {
+            withAnimation(.easeInOut(duration: 0.3)) { chosenPack = pack; dropping = true }
+            packTick += 1
+            try? await Task.sleep(for: .milliseconds(700))
+            onDone()
+            return
+        }
+        withAnimation(Theme.Motion.fan) { chosenPack = pack }
+        try? await Task.sleep(for: .milliseconds(250))
+        withAnimation(.easeIn(duration: 0.4)) { dropping = true }
+        try? await Task.sleep(for: .milliseconds(380))
+        packTick += 1
+        withAnimation(Theme.MotionExtra.squash) { packBump = true }
+        try? await Task.sleep(for: .milliseconds(110))
+        withAnimation(Theme.Motion.drop) { packBump = false }
+        try? await Task.sleep(for: .milliseconds(650))
+        onDone()
     }
 
     @MainActor

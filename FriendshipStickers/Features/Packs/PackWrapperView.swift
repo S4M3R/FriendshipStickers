@@ -19,6 +19,8 @@ struct PackWrapperView: View {
     var animatesSheen: Bool = true
     /// False renders just the foil + seals (the back of the 3D pack).
     var showsContent: Bool = true
+    /// Overrides the "from {friend}" line (used by the user's own packs).
+    var label: String? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sheen = false
@@ -80,7 +82,7 @@ struct PackWrapperView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Sticker pack from \(fromFriend), \(count) stickers")
+        .accessibilityLabel("Sticker pack \(label ?? "from \(fromFriend)"), \(count) stickers")
     }
 
     private func crimp(_ edge: CrimpedEdgeShape.Edge) -> some View {
@@ -111,7 +113,7 @@ struct PackWrapperView: View {
 
             coverSticker
 
-            Text("from \(fromFriend)")
+            Text(label ?? "from \(fromFriend)")
                 .font(Theme.Fonts.title)
                 .foregroundStyle(Theme.pinkInk)
                 .lineLimit(1).minimumScaleFactor(0.6)

@@ -2,13 +2,16 @@ import SwiftUI
 import SwiftData
 
 /// Packs tab root: carousel of unopened friend packs, empty state with a demo
-/// "Get a new pack" button, and a small opened-history row.
+/// "Get a new pack" button, the user's own packs, and a small opened-history row.
 struct PacksView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(filter: #Predicate<Pack> { !$0.opened }, sort: \Pack.createdAt, order: .reverse)
+    // Friends' gift packs only; the user's own packs (isMine) are never openable.
+    @Query(filter: #Predicate<Pack> { !$0.opened && !$0.isMine }, sort: \Pack.createdAt, order: .reverse)
     private var packs: [Pack]
-    @Query(filter: #Predicate<Pack> { $0.opened }, sort: \Pack.createdAt, order: .reverse)
+    @Query(filter: #Predicate<Pack> { $0.opened && !$0.isMine }, sort: \Pack.createdAt, order: .reverse)
     private var openedPacks: [Pack]
+    @Query(filter: #Predicate<Pack> { $0.isMine }, sort: \Pack.createdAt, order: .reverse)
+    private var myPacks: [Pack]
 
     @State private var openingPack: Pack?
 
@@ -32,6 +35,7 @@ struct PacksView: View {
                         .foregroundStyle(Theme.pinkDeep)
                         .frame(maxWidth: .infinity)
                     }
+                    if !myPacks.isEmpty { MyPacksSection(packs: myPacks) }
                     if !openedPacks.isEmpty { history }
                 }
                 .padding(.vertical, Theme.Space.l)
@@ -40,6 +44,9 @@ struct PacksView: View {
             .navigationTitle("Packs")
             .fullScreenCover(item: $openingPack) { pack in
                 PackOpeningView(pack: pack)
+            }
+            .navigationDestination(for: Pack.self) { pack in
+                MyPackDetailView(pack: pack)
             }
         }
     }

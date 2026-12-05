@@ -10,12 +10,15 @@ final class Pack {
     var fromFriend: String
     var opened: Bool
     var createdAt: Date
+    /// True for packs the user made to collect their own stickers (never an openable gift).
+    /// Defaulted so existing stores migrate without data loss.
+    var isMine: Bool = false
     /// Image printed on the front of the wrapper (a sticker of the sender).
     @Attribute(.externalStorage) var coverImageData: Data?
     @Relationship(deleteRule: .cascade, inverse: \Sticker.pack) var stickers: [Sticker]
 
     init(title: String, fromFriend: String, stickers: [Sticker] = [], opened: Bool = false,
-         coverImageData: Data? = nil) {
+         coverImageData: Data? = nil, isMine: Bool = false) {
         self.id = UUID()
         self.title = title
         self.fromFriend = fromFriend
@@ -23,6 +26,7 @@ final class Pack {
         self.createdAt = .now
         self.stickers = stickers
         self.coverImageData = coverImageData
+        self.isMine = isMine
     }
 
     /// Always an image: the stored cover, or the sender's generated avatar.
