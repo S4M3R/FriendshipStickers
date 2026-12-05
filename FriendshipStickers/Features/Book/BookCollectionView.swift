@@ -18,6 +18,7 @@ struct BookCollectionView: View {
     @State private var hint: String?
     @State private var hintTask: Task<Void, Never>?
     @State private var tradeFor: Sticker?
+    @State private var alsoCollecting: Sticker?
     private let people = People.shared
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: Theme.Space.m, alignment: .top), count: 3)
@@ -47,6 +48,10 @@ struct BookCollectionView: View {
             StickerDetailView(sticker: sticker)
         }
         .sheet(item: $tradeFor) { FriendSparesSheet(original: $0) }
+        .sheet(item: $alsoCollecting) { sticker in
+            AlsoCollectingSheet(stickerName: sticker.name,
+                                holders: FriendInventory.shared.holders(of: sticker.collectibleKey))
+        }
         .sheet(isPresented: $showsGetPack) {
             GetPackSheet()
         }
@@ -88,13 +93,10 @@ struct BookCollectionView: View {
                         ForEach(missing) { slotView($0, hint: section.hint) }
                     }
                     if let name = section.friendName {
-                        Button { showsGetPack = true } label: {
-                            Label("Get a pack from \(name) · 1 credit", systemImage: "gift.fill")
-                        }
-                        .buttonStyle(PinkButtonStyle())
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, Theme.Space.s)
-                        .accessibilityIdentifier("collection.getPack")
+                        GetPackCard(title: "Get a pack from \(name)",
+                                    subtitle: "1 credit · \(missing.count) missing",
+                                    identifier: "collection.getPack") { showsGetPack = true }
+                            .padding(.top, Theme.Space.s)
                     }
                 }
             }
@@ -191,22 +193,33 @@ struct BookCollectionView: View {
     private func slotView(_ slot: BookSlot, hint: String) -> some View {
         switch slot {
         case .collected(let sticker, let number):
-            Button { selected = sticker } label: {
-                BookCell(sticker: sticker, number: number)
-            }
-            .buttonStyle(BookPressStyle())
-            .accessibilityIdentifier("collection.have")
-            .contextMenu {
-                Button(role: .destructive) {
-                    modelContext.delete(sticker)
-                    try? modelContext.save()
-                } label: {
-                    Label("Remove from book", systemImage: "trash")
+            VStack(spacing: Theme.Space.xs) {
+                Button { selected = sticker } label: {
+                    BookCell(sticker: sticker, number: number)
                 }
+                .buttonStyle(BookPressStyle())
+                .accessibilityIdentifier("collection.have")
+                .contextMenu {
+                    Button(role: .destructive) {
+                        modelContext.delete(sticker)
+                        try? modelContext.save()
+                    } label: {
+                        Label("Remove from book", systemImage: "trash")
+                    }
+                }
+                Button { alsoCollecting = sticker } label: {
+                    FriendHoldersRow(key: sticker.collectibleKey)
+                }
+                .buttonStyle(.plain)
+                .disabled(FriendInventory.shared.holders(of: sticker.collectibleKey).isEmpty)
+                .accessibilityIdentifier("collection.have.friends")
             }
         case .locked(let original, let number):
             Button { if FriendInventory.shared.spareHolders(of: original.id).isEmpty { show(hint) } else { tradeFor = original } } label: {
-                LockedSlotCell(original: original, number: number)
+                VStack(spacing: Theme.Space.xs) {
+                    LockedSlotCell(original: original, number: number)
+                    FriendHoldersRow(key: original.id)
+                }
             }
             .buttonStyle(BookPressStyle())
             .accessibilityHint(hint)
