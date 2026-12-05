@@ -6,8 +6,7 @@ import UIKit
 /// `collectibleKey` is that original's id (copies count once).
 enum BookAlbum {
     static func sections(friends: [Friend], all: [Sticker], inBook: [Sticker],
-                         meName: String, meAvatar: UIImage?,
-                         kind: StickerKind?, showsMissing: Bool) -> [BookAlbumSection] {
+                         meName: String, meAvatar: UIImage?) -> [BookAlbumSection] {
         // Newest in-Book sticker per original (inBook is sorted newest first).
         var have: [UUID: Sticker] = [:]
         for s in inBook where have[s.collectibleKey] == nil { have[s.collectibleKey] = s }
@@ -20,7 +19,8 @@ enum BookAlbum {
             else if s.isOwnOriginal { own.append(s) }
         }
 
-        func page(id: String, title: String, avatar: UIImage?, hint: String, originals: [Sticker]) -> BookAlbumSection? {
+        func page(id: String, title: String, avatar: UIImage?, hint: String, friendName: String?,
+                  originals: [Sticker]) -> BookAlbumSection? {
             let ordered = originals.sorted { ($0.createdAt, $0.name) < ($1.createdAt, $1.name) }
             var slots: [BookSlot] = []
             var got = 0
@@ -33,30 +33,37 @@ enum BookAlbum {
                     slots.append(.locked(o, number: i + 1))
                 }
             }
-            let visible = slots.filter { slot in
-                (kind == nil || slot.sticker.kind == kind) && (showsMissing || slot.isCollected)
-            }
-            guard !visible.isEmpty else { return nil }
+            guard !slots.isEmpty else { return nil }
             return BookAlbumSection(id: id, title: title, avatar: avatar, hint: hint,
-                                    collected: got, total: ordered.count, slots: visible)
+                                    collected: got, total: ordered.count, slots: slots, friendName: friendName)
         }
 
-        var result: [BookAlbumSection] = []
+        var friendPages: [BookAlbumSection] = []
         for f in friends where !f.isMe {
             guard let originals = catalogs[f.id], !originals.isEmpty else { continue }
             if let s = page(id: f.id.uuidString, title: f.name, avatar: f.avatarImage,
-                            hint: "Get packs from \(f.name) to find this one", originals: originals) {
-                result.append(s)
+                            hint: "Get packs from \(f.name) to find this one", friendName: f.name,
+                            originals: originals) {
+                friendPages.append(s)
             }
         }
+        // In progress first (most complete on top), then not started, completed last.
+        // Stable: ties keep roster order.
+        func bucket(_ s: BookAlbumSection) -> Int { s.isComplete ? 2 : (s.collected ?? 0) > 0 ? 0 : 1 }
+        var result = friendPages.enumerated().sorted { a, b in
+            let (x, y) = (a.element, b.element)
+            if bucket(x) != bucket(y) { return bucket(x) < bucket(y) }
+            if bucket(x) == 0, x.fraction != y.fraction { return x.fraction > y.fraction }
+            return a.offset < b.offset
+        }.map(\.element)
         if let s = page(id: "mine", title: "Mine", avatar: meAvatar,
-                        hint: "Open a pack of your own stickers to get this one back", originals: own) {
+                        hint: "Open a pack of your own stickers to get this one back", friendName: nil,
+                        originals: own) {
             result.append(s)
         }
 
         // Collected stickers with no known original (legacy rows, unknown owners).
         let extras = inBook.filter { !shown.contains($0.id) && have[$0.collectibleKey]?.id == $0.id }
-            .filter { kind == nil || $0.kind == kind }
         if !extras.isEmpty {
             result.append(BookAlbumSection(id: "other", title: "Other", avatar: nil, hint: "",
                                            collected: nil, total: nil,
