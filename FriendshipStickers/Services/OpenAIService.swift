@@ -15,11 +15,14 @@ enum OpenAIService {
         guard let key = Secrets.openAI else { return nil }
 
         let system = """
-        You write the text for pink collectible stickers in a playful friendship sticker app. \
-        Tone: playful, warm, funny, short. Never mean. Reply with JSON only, exactly this shape:
-        {"name": string, "flavor": string, "stats": [{"name": string, "value": integer 0-10}], "rarity": "common"|"rare"|"holo"|"legendary"}
-        Rules: name is a 2-3 word collectible title (like "Spicy Maria" or "Taco Hideout"). \
-        flavor is one sentence, max 90 characters. Exactly 3 stats.
+        You write the text for pink collectible stickers in a playful sticker app. People snap anything: \
+        friends, pets, food, objects, plants, places. Tone: playful, warm, funny, short. Never mean. \
+        Reply with JSON only, exactly this shape:
+        {"kind": "person"|"place"|"thing", "name": string, "flavor": string, "stats": [{"name": string, "value": integer 0-10}], "rarity": "common"|"rare"|"holo"|"legendary"}
+        Rules: kind is "person" if the main subject is a human, "place" for a venue, building, room, street or landscape, \
+        else "thing" (pets, animals, food, objects, plants...). name is a 2-3 word collectible title \
+        (like "Captain Hoodie", "Taco Hideout" or "Sir Mugsalot"). Never guess real people's names; \
+        never comment on anyone's body, age, or attractiveness. flavor is one sentence, max 90 characters. Exactly 3 stats.
         """
 
         let user: String
@@ -41,6 +44,25 @@ enum OpenAIService {
                 Rarity: mostly common or rare; holo or legendary only for truly wild, legendary-sounding stories.
                 """
             }
+        case .thing:
+            let source: String
+            if !story.isEmpty {
+                source = "One-line story from the user: \"\(story)\"\(photoJPEG == nil ? "" : " (and the photo)")."
+            } else if photoJPEG != nil {
+                source = "No story, so riff on what you see in the photo: the main subject, its details and vibe."
+            } else {
+                source = "No story and no photo, so invent a fun, generic collectible."
+            }
+            user = """
+            Sticker of whatever the photo shows. \(source)
+            First decide kind (person / place / thing) from the main subject.
+            Name: a fun 2-3 word collectible name for the subject (for a person, a playful nickname from a visible detail like "Sunglasses Sam").
+            Flavor: one playful line about it.
+            Stats: 3 short one-word stats that fit the subject. Examples: a mug -> "Coziness", "Caffeine", "Chip Risk"; \
+            a dog -> "Zoomies", "Loyalty", "Snack Drive"; a person -> "Chaos", "Loyalty", plus one fun stat; \
+            a place -> "Coziness", "Hidden-ness", plus one fun stat.
+            Rarity: mostly common or rare.
+            """
         case .place:
             let lore = placeContext.map { $0.summary.isEmpty ? "No web results found (very obscure spot)." : $0.summary }
                 ?? "No web info available."
@@ -98,7 +120,7 @@ enum OpenAIService {
             var text = try JSONDecoder().decode(StickerText.self, from: contentData)
             guard !text.name.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
             if text.stats.count < 3 {
-                let filler = FallbackTextGenerator.make(kind: kind, story: story, placeName: placeName,
+                let filler = FallbackTextGenerator.make(kind: text.kind ?? kind, story: story, placeName: placeName,
                                                         placeContext: placeContext).stats
                 text.stats += filler.filter { f in !text.stats.contains { $0.name == f.name } }
             }

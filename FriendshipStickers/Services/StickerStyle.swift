@@ -49,14 +49,11 @@ enum StickerStyle: String, CaseIterable, Identifiable {
     /// Otherwise the background must stay plain white so the on-device Vision cutout can lift the result
     /// again (CutoutService then adds the border).
     func editPrompt(kind: StickerKind, transparent: Bool = false) -> String {
-        let subject: String
-        switch kind {
-        case .friend:
-            subject = "Turn the person in this photo into a die-cut sticker in this style: \(promptStyle). " +
-                "Keep their exact face, identity, hairstyle and expression clearly recognisable. "
-        case .place:
-            subject = "Turn the main place in this photo into a die-cut sticker in this style: \(promptStyle). " +
-                "Keep its recognisable features, drawn as a single compact object or vignette. "
+        var subject = "Turn the main subject of this photo (a person, pet, object, food, plant, place, anything) " +
+            "into a die-cut sticker in this style: \(promptStyle). " +
+            "Keep it clearly recognisable; if it's a person, keep their exact face, identity, hairstyle and expression. "
+        if kind == .place {
+            subject += "Draw the place as a single compact object or vignette. "
         }
         let background = transparent
             ? "Thick white die-cut sticker border around the silhouette, centered, on a transparent background. "

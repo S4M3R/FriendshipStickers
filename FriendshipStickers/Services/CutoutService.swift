@@ -10,6 +10,12 @@ struct CutoutResult: @unchecked Sendable {
     let subject: UIImage
     /// False when Vision found nothing and we used the rounded-square fallback.
     let foundSubject: Bool
+    /// Subject bounding box area / photo area (0...1). 0 when nothing was found.
+    var coverage: CGFloat = 0
+
+    /// A clear foreground subject worth sending alone to the edit model: found, not a speck,
+    /// and not the whole frame (which usually means a scene/landscape).
+    var isClearSubject: Bool { foundSubject && coverage >= 0.03 && coverage <= 0.9 }
 }
 
 /// Vision subject lift -> cropped transparent subject -> white die-cut border.
@@ -31,6 +37,8 @@ enum CutoutService {
             return fallback(input)
         }
         // Leave room for the border inside the max output size.
+        let coverage = (subject.extent.width * subject.extent.height)
+            / max(1, CGFloat(cg.width) * CGFloat(cg.height))
         let longest = max(subject.extent.width, subject.extent.height)
         let target = maxOutputSide / (1 + 2 * borderFraction) - 8
         let scale = min(1, target / longest)
@@ -42,7 +50,8 @@ enum CutoutService {
               let bordered = addBorder(to: subjectCI) else {
             return fallback(input)
         }
-        return CutoutResult(sticker: bordered, subject: subjectImage, foundSubject: true)
+        return CutoutResult(sticker: bordered, subject: subjectImage, foundSubject: true,
+                            coverage: min(1, coverage))
     }
 
     /// Adds the white die-cut border to an already transparent subject image.

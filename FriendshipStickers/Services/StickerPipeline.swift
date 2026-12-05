@@ -37,9 +37,10 @@ final class StickerPipeline {
         // Leave ~2s at the end for re-cutout/encoding.
         let remoteBudget = max(0, deadline.timeIntervalSinceNow - 2)
         let remote = useRunware && style.usesAI && (Secrets.openAI != nil || Secrets.runware != nil)
-        // Friends: send the lifted person (cleaner likeness). Places: Vision tends to grab a random
-        // passer-by, so send the whole photo and let the edit model pick out the place.
-        let editInput = (kind == .friend && cut.foundSubject) ? cut.subject : photo
+        // Clear foreground subject (person, pet, many objects): send the lift (cleaner likeness).
+        // No subject, a speck, or the whole frame (a scene), or an explicit place (Vision tends to grab a
+        // random passer-by): send the whole photo and let the edit model pick out the main subject.
+        let editInput = (kind != .place && cut.isClearSubject) ? cut.subject : photo
 
         async let styledTask: UIImage? = remote
             ? Self.remoteStyle(image: editInput, kind: kind, style: style, budget: remoteBudget)
@@ -59,12 +60,14 @@ final class StickerPipeline {
         let finalImage = styled ?? localSticker
         let imageData = await Task.detached { finalImage.pngData() }.value
 
+        // A `.thing` capture is a hint: the text step may classify it as a person or place.
+        let finalKind = kind == .thing ? (text.kind ?? .thing) : kind
         let storyField: String
         switch kind {
-        case .friend: storyField = story
+        case .friend, .thing: storyField = story
         case .place: storyField = story.isEmpty ? placeName : "\(placeName): \(story)"
         }
-        return StickerDraft(kind: kind, imageData: imageData, name: text.name, flavor: text.flavor,
+        return StickerDraft(kind: finalKind, imageData: imageData, name: text.name, flavor: text.flavor,
                             story: storyField, stats: text.stats, rarity: text.rarity)
     }
 
@@ -117,9 +120,10 @@ final class StickerPipeline {
                                        photoJPEG: photoJPEG)
         } ?? FallbackTextGenerator.make(kind: kind, story: story, placeName: placeName, placeContext: lore)
 
-        switch kind {
-        case .friend:
-            // Spec: friend rarity is random, weighted by the story (flat weights when there's none).
+        let resolved = kind == .thing ? (text.kind ?? .thing) : kind
+        switch resolved {
+        case .friend, .thing:
+            // Spec: friend/thing rarity is random, weighted by the story (flat weights when there's none).
             text.rarity = FallbackTextGenerator.friendRarity(story: story)
         case .place:
             // Rarity follows how hidden the spot is.
