@@ -56,6 +56,11 @@ enum BookAlbum {
             if bucket(x) == 0, x.fraction != y.fraction { return x.fraction > y.fraction }
             return a.offset < b.offset
         }.map(\.element)
+        // Sponsor collections always lead, in sponsor order (the ones the app uses first).
+        let order = SponsorSeed.sponsorOrder
+        let sponsorPages = result.filter { order.contains($0.title) }
+            .sorted { (order.firstIndex(of: $0.title) ?? 0) < (order.firstIndex(of: $1.title) ?? 0) }
+        result = sponsorPages + result.filter { !order.contains($0.title) }
         if let s = page(id: "mine", title: "Mine", avatar: meAvatar,
                         hint: "Open a pack of your own stickers to get this one back", friendName: nil,
                         originals: own) {

@@ -37,6 +37,8 @@ enum SponsorSeed {
     /// Names of every sponsor collection (plus the legacy combined one), so features like
     /// friend trading can leave sponsors out.
     static var sponsorNames: Set<String> { Set(sponsors.map(\.name)).union([legacyName]) }
+    /// Sponsor collection names in display order (the sponsors we use first).
+    static var sponsorOrder: [String] { sponsors.map(\.name) }
 
     private static let sponsors: [Sponsor] = [
         Sponsor(name: "OpenAI", logo: "sponsor_openai", items: [
