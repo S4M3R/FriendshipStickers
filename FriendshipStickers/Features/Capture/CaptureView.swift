@@ -68,6 +68,7 @@ struct CaptureView: View {
             }
 
             if phase == .camera {
+                bottomScrim.transition(.opacity)
                 controls.transition(.opacity)
             }
 
@@ -137,15 +138,24 @@ struct CaptureView: View {
         }
         .padding(.horizontal, Theme.Space.l)
         .padding(.vertical, Theme.Space.l)
-        .background(alignment: .bottom) {
-            // Soft pink scrim so chips/buttons read over any photo.
-            LinearGradient(colors: [Theme.pinkInk.opacity(0), Theme.pinkInk.opacity(0.35)],
-                           startPoint: .top, endPoint: .bottom)
-                .frame(height: 240)
-                .ignoresSafeArea()
-                .opacity(camera.status == .ready ? 1 : 0)
-                .allowsHitTesting(false)
+    }
+
+    /// Soft pink scrim so chips/buttons read over any photo. Full-bleed so it runs
+    /// behind the tab bar, and tall so the fade starts well above the style chips.
+    private var bottomScrim: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            LinearGradient(stops: [
+                .init(color: Theme.pinkInk.opacity(0), location: 0),
+                .init(color: Theme.pinkInk.opacity(0.12), location: 0.35),
+                .init(color: Theme.pinkInk.opacity(0.3), location: 0.7),
+                .init(color: Theme.pinkInk.opacity(0.42), location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+            .frame(height: 420)
         }
+        .ignoresSafeArea()
+        .opacity(camera.status == .ready ? 1 : 0)
+        .allowsHitTesting(false)
     }
 
     @ViewBuilder
