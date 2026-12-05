@@ -11,6 +11,7 @@ struct PackSceneView: UIViewRepresentable {
     struct Config: Equatable {
         var fromFriend: String
         var count: Int
+        var cover: UIImage? = nil
         var showsTearLine = false
         var tearProgress: CGFloat = 0
         var shake: Double = 0
@@ -118,7 +119,7 @@ struct PackSceneView: UIViewRepresentable {
             key.eulerAngles = SCNVector3(-0.55, -0.45, 0)
             scene.rootNode.addChildNode(key)
 
-            let front = Self.renderArt(PackWrapperView(fromFriend: config.fromFriend, count: config.count,
+            let front = Self.renderArt(PackWrapperView(fromFriend: config.fromFriend, count: config.count, cover: config.cover,
                                                        showsTearLine: config.showsTearLine, animatesSheen: false))
             let back = Self.renderArt(PackWrapperView(fromFriend: config.fromFriend, count: config.count,
                                                       animatesSheen: false, showsContent: false))

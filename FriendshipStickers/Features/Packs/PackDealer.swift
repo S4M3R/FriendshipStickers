@@ -28,7 +28,8 @@ enum PackDealer {
         }
 
         clones.forEach { context.insert($0) }
-        let pack = Pack(title: "\(friend)'s Pack", fromFriend: friend, stickers: clones)
+        let pack = Pack(title: "\(friend)'s Pack", fromFriend: friend, stickers: clones,
+                        coverImageData: FriendAvatar.imageData(for: friend))
         context.insert(pack)
         try? context.save()
         return pack

@@ -170,7 +170,7 @@ struct PackOpeningView: View {
     /// Real-3D pack: shake, tear (top strip tumbles off its hinge) and drop all happen in
     /// SceneKit. Big canvas so the flying strip isn't clipped by the stage.
     private var pack3D: some View {
-        Pack3DView(config: .init(fromFriend: pack.fromFriend, count: cards.count,
+        Pack3DView(config: .init(fromFriend: pack.fromFriend, count: cards.count, cover: pack.coverImage,
                                  showsTearLine: true, tearProgress: tearProgress,
                                  shake: shake, torn: torn, bodyGone: bodyGone, bobs: false),
                    canvasPadding: 260)

@@ -131,7 +131,7 @@ private struct BobbingPack: View {
     let index: Int
 
     var body: some View {
-        Pack3DView(config: .init(fromFriend: pack.fromFriend, count: pack.stickers.count,
+        Pack3DView(config: .init(fromFriend: pack.fromFriend, count: pack.stickers.count, cover: pack.coverImage,
                                  phase: Double(index) * 1.7))
     }
 }

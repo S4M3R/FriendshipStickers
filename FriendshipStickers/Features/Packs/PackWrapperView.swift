@@ -11,6 +11,8 @@ struct PackWrapperView: View {
 
     let fromFriend: String
     let count: Int
+    /// Printed on the front. Falls back to the sender's avatar so there's always an image.
+    var cover: UIImage? = nil
     var showsTearLine: Bool = false
     /// 0...1 how far the user has dragged along the tear line.
     var tearProgress: CGFloat = 0
@@ -107,13 +109,7 @@ struct PackWrapperView: View {
 
             Spacer(minLength: 0)
 
-            ZStack {
-                Circle().fill(Theme.pinkMist.opacity(0.9)).frame(width: 96, height: 96)
-                    .shadow(color: Theme.shadow, radius: 6, y: 4)
-                Image(systemName: "sparkles")
-                    .font(.system(size: 44, weight: .bold))
-                    .foregroundStyle(Theme.pinkDeep)
-            }
+            coverSticker
 
             Text("from \(fromFriend)")
                 .font(Theme.Fonts.title)
@@ -127,9 +123,21 @@ struct PackWrapperView: View {
                 .padding(.horizontal, Theme.Space.m).padding(.vertical, Theme.Space.xs)
                 .background(Capsule().fill(Theme.pinkMist.opacity(0.85)))
 
-            Spacer(minLength: Theme.Space.xl)
+            Spacer(minLength: Theme.Space.l)
         }
         .frame(width: W, height: H - C)
+    }
+
+    @ViewBuilder
+    private var coverSticker: some View {
+        if let image = cover ?? FriendAvatar.image(for: fromFriend) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 112, height: 112)
+                .rotationEffect(.degrees(-4))
+                .shadow(color: Theme.shadow, radius: 6, y: 4)
+        }
     }
 
     private var tearLine: some View {

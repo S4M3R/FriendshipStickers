@@ -32,7 +32,8 @@ enum SeedData {
         ]
         for (title, friend, stickers) in packs {
             stickers.forEach { $0.inBook = false; context.insert($0) }
-            context.insert(Pack(title: title, fromFriend: friend, stickers: stickers))
+            context.insert(Pack(title: title, fromFriend: friend, stickers: stickers,
+                                coverImageData: FriendAvatar.imageData(for: friend)))
         }
         try? context.save()
     }
