@@ -25,7 +25,7 @@ targets:
         CODE_SIGN_STYLE: Automatic
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_CFBundleDisplayName: Stickers
+        INFOPLIST_KEY_CFBundleDisplayName: "Sticky Pals"
         INFOPLIST_KEY_NSCameraUsageDescription: "Snap friends and places to turn them into stickers."
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Pick a photo to turn into a sticker."
         INFOPLIST_KEY_NSMotionUsageDescription: "Tilt your phone to make holo stickers shimmer."
