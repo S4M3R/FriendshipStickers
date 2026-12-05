@@ -14,7 +14,7 @@ import UIKit
 /// "Draki Pink Sponsors" collection) and reseeds, leaving the friends' data alone.
 /// Idempotent: also reseeds whenever any sponsor collection is missing (e.g. after "Reset demo data").
 enum SponsorSeed {
-    static let version = 4
+    static let version = 5
     private static let versionKey = "sponsorSeedVersion"
     private static let legacyName = "Draki Pink Sponsors"
 
@@ -273,7 +273,11 @@ enum SponsorSeed {
                 catalog[item.file] = s
             }
 
-            let copies = sponsor.pack.compactMap { catalog[$0] }.map { s in
+            // Packs open to exactly Pack.size stickers; keep the rarest (the Legendary) in, then fill in list order.
+            let listed = sponsor.pack.compactMap { catalog[$0] }
+            let rarest = listed.max { $0.rarity < $1.rarity }
+            let picked = ([rarest].compactMap { $0 } + listed.filter { $0.id != rarest?.id }).prefix(Pack.size)
+            let copies = picked.map { s in
                 let c = Sticker(kind: s.kind, imageData: s.imageData, name: s.name, flavor: s.flavor, story: s.story,
                                 stats: s.stats, rarity: s.rarity, createdBy: name, inBook: false)
                 c.sourceID = s.id

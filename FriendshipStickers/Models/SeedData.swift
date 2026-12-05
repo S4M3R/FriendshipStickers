@@ -6,7 +6,7 @@ import UIKit
 /// Bumping `version` wipes old data (keeping the user's own profile) and reseeds once.
 /// Falls back to the old emoji roster if the bundled manifest is missing.
 enum SeedData {
-    static let version = 4
+    static let version = 5
     private static let versionKey = "seedVersion"
 
     static func seedIfNeeded(_ context: ModelContext) {
@@ -92,8 +92,8 @@ enum SeedData {
             // (ones not already in the Book first).
             let inBook = Set(manifest.book.filter { $0.friend == entry.friend }.map(\.sticker))
             let allKeys = manifest.friends.first { $0.key == entry.friend }?.stickers.map(\.key) ?? []
-            var keys = entry.stickers
-            for k in allKeys.filter({ !inBook.contains($0) }) + allKeys where keys.count < 5 && !keys.contains(k) {
+            var keys = Array(entry.stickers.prefix(Pack.size))
+            for k in allKeys.filter({ !inBook.contains($0) }) + allKeys where keys.count < Pack.size && !keys.contains(k) {
                 keys.append(k)
             }
             let stickers = keys.compactMap { copy(entry.friend, $0, at: date, inBook: false) }

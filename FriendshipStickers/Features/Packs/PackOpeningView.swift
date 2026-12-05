@@ -34,8 +34,12 @@ struct PackOpeningView: View {
     init(pack: Pack) {
         self.pack = pack
         // Only the sealed stickers (the user's own packs keep already-opened ones inside too).
+        // Every opening gives at most Pack.size stickers (random pick, revealed rarest last); any
+        // extra sealed stickers in the user's own packs stay sealed for the next opening.
         let sealed = pack.revealOrder.filter { !$0.inBook }
-        _cards = State(initialValue: sealed.isEmpty ? pack.revealOrder : sealed)
+        let pool = sealed.isEmpty ? pack.revealOrder : sealed
+        let pick = pool.count > Pack.size ? Array(pool.shuffled().prefix(Pack.size)) : pool
+        _cards = State(initialValue: pick.sorted { $0.rarity < $1.rarity })
     }
 
     private let W = PackWrapperView.width

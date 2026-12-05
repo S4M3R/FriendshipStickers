@@ -51,6 +51,9 @@ final class Pack {
 
     private static let coverCache = NSCache<NSString, UIImage>()
 
+    /// Every pack opens to exactly this many stickers.
+    static let size = 3
+
     /// Stickers ordered for reveal: rarest last.
     var revealOrder: [Sticker] { stickers.sorted { $0.rarity < $1.rarity } }
 }

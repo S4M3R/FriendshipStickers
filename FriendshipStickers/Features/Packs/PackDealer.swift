@@ -12,7 +12,7 @@ enum PackDealer {
 
     /// Nil when the person has nothing to deal (e.g. the user hasn't made a sticker yet).
     @discardableResult
-    static func deal(from person: Friend, in context: ModelContext, size: Int = 5, saving: Bool = true) -> Pack? {
+    static func deal(from person: Friend, in context: ModelContext, size: Int = Pack.size, saving: Bool = true) -> Pack? {
         let all = (try? context.fetch(FetchDescriptor<Sticker>())) ?? []
         let source = collection(of: person, in: all)
         guard !source.isEmpty else { return nil }
