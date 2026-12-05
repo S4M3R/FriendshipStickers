@@ -16,6 +16,7 @@ struct CaptureView: View {
     @State private var photo: UIImage?
     @State private var story = ""
     @State private var placeName = ""
+    @State private var style: StickerStyle = .pinkGloss
 
     @State private var libraryItem: PhotosPickerItem?
     @State private var showCamera = false
@@ -145,6 +146,8 @@ struct CaptureView: View {
                     }
                 }
 
+                stylePicker
+
                 Button {
                     focused = false
                     Task { await makeSticker() }
@@ -188,6 +191,31 @@ struct CaptureView: View {
         }
         .pickerStyle(.segmented)
         .sensoryFeedback(.selection, trigger: kind)
+    }
+
+    private var stylePicker: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            Text("STYLE").font(Theme.Fonts.caption).tracking(1).foregroundStyle(Theme.inkSecondary)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Theme.Space.s) {
+                    ForEach(StickerStyle.allCases) { s in
+                        let selected = s == style
+                        Button { style = s } label: {
+                            Label(s.label, systemImage: s.symbol)
+                                .font(Theme.Fonts.headline)
+                                .foregroundStyle(Theme.pinkInk)
+                                .padding(.vertical, Theme.Space.s)
+                                .padding(.horizontal, Theme.Space.m)
+                                .background(Capsule().fill(selected ? Theme.pink : Theme.pinkMist))
+                                .overlay(Capsule().strokeBorder(selected ? Theme.pinkDeep : Theme.pink, lineWidth: 2))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.vertical, Theme.Space.xs)
+            }
+        }
+        .sensoryFeedback(.selection, trigger: style)
     }
 
     private func field(_ placeholder: String, text: Binding<String>, icon: String) -> some View {
@@ -235,7 +263,7 @@ struct CaptureView: View {
     private func makeSticker() async {
         guard let photo, canMake else { return }
         step = .processing
-        let draft = await pipeline.make(photo: photo, kind: kind, story: story, placeName: placeName)
+        let draft = await pipeline.make(photo: photo, kind: kind, story: story, placeName: placeName, style: style)
         let sticker = draft.makeSticker(createdBy: "You")
         modelContext.insert(sticker)
         try? modelContext.save()

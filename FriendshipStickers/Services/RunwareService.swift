@@ -8,17 +8,17 @@ enum RunwareService {
     static let endpoint = URL(string: "https://api.runware.ai/v1")!
     /// FLUX.1 [dev]. Guidance-distilled: strength below ~0.8 changes little, so keep it high-ish.
     static let model = "runware:101@1"
-    static let strength = 0.8
     static let timeout: TimeInterval = 20
 
-    static let prompt = """
-    die-cut vinyl sticker of the same subject, keep the exact likeness, face and pose, \
-    glossy candy pink #FFBAFF color palette, holographic shimmer highlights, cute collectible sticker art, \
-    clean bold outline, soft studio lighting, plain white background, centered
-    """
-    static let negativePrompt = "text, watermark, extra people, distorted face, extra limbs, busy background, frame"
+    /// FLUX ignores negative prompts, so "no text" must live in the positive prompt.
+    static func prompt(for style: StickerStyle) -> String {
+        "die-cut sticker of the same subject, keep the exact likeness, face and pose, \(style.promptStyle), " +
+        "clean bold outline, plain white background, centered. " +
+        "Absolutely no text, no letters, no words, no names, no captions, no labels, no logos, no watermark."
+    }
+    static let negativePrompt = "text, letters, words, typography, caption, name, label, logo, watermark, extra people, distorted face, extra limbs, busy background, frame"
 
-    static func stylize(_ subject: UIImage) async -> UIImage? {
+    static func stylize(_ subject: UIImage, style: StickerStyle = .pinkGloss) async -> UIImage? {
         guard let key = Secrets.runware else { return nil }
         let (seed, width, height) = seedImage(from: subject)
         guard let png = seed.pngData() else { return nil }
@@ -27,10 +27,10 @@ enum RunwareService {
             "taskType": "imageInference",
             "taskUUID": UUID().uuidString.lowercased(),
             "model": model,
-            "positivePrompt": prompt,
+            "positivePrompt": prompt(for: style),
             "negativePrompt": negativePrompt,
             "seedImage": "data:image/png;base64," + png.base64EncodedString(),
-            "strength": strength,
+            "strength": style.strength,
             "width": width,
             "height": height,
             "steps": 24,

@@ -18,7 +18,8 @@ final class StickerPipeline {
     /// Hard cap for the whole pipeline (demo safety).
     static let totalBudget: TimeInterval = 25
 
-    func make(photo: UIImage, kind: StickerKind, story: String, placeName: String = "") async -> StickerDraft {
+    func make(photo: UIImage, kind: StickerKind, story: String, placeName: String = "",
+              style: StickerStyle = .pinkGloss) async -> StickerDraft {
         isRunning = true
         defer { isRunning = false }
         let deadline = Date().addingTimeInterval(Self.totalBudget)
@@ -35,10 +36,10 @@ final class StickerPipeline {
 
         // Leave ~2s at the end for re-cutout/encoding.
         let remoteBudget = max(0, deadline.timeIntervalSinceNow - 2)
-        let runware = useRunware && Secrets.runware != nil && cut.foundSubject
+        let runware = useRunware && style.usesAI && Secrets.runware != nil && cut.foundSubject
 
         async let styledTask: UIImage? = runware
-            ? Self.remoteStyle(subject: cut.subject, budget: min(remoteBudget, RunwareService.timeout))
+            ? Self.remoteStyle(subject: cut.subject, style: style, budget: min(remoteBudget, RunwareService.timeout))
             : nil
         async let textTask: StickerText = Self.cardText(kind: kind, story: story, placeName: placeName,
                                                        budget: remoteBudget)
@@ -61,9 +62,9 @@ final class StickerPipeline {
     }
 
     /// Runware restyle, then re-run the cutout to recover transparency + border. Nil -> use local tint.
-    nonisolated private static func remoteStyle(subject: UIImage, budget: TimeInterval) async -> UIImage? {
+    nonisolated private static func remoteStyle(subject: UIImage, style: StickerStyle, budget: TimeInterval) async -> UIImage? {
         await withTimeout(seconds: budget) { () async -> UIImage? in
-            guard let styled = await RunwareService.stylize(subject) else { return nil }
+            guard let styled = await RunwareService.stylize(subject, style: style) else { return nil }
             let recut = await CutoutService.cutout(styled)
             return recut.foundSubject ? recut.sticker : nil
         }
