@@ -15,10 +15,6 @@ struct BookCell: View {
         VStack(spacing: Theme.Space.xs) {
             StickerView(sticker: sticker, size: 96, animatesEffects: false) // grid: still foil, no per-cell motion
                 .rotationEffect(.degrees(restingAngle))
-                .overlay(alignment: .bottomTrailing) {
-                    PersonAvatarView(image: People.shared.creator(of: sticker).image, size: 26)
-                        .offset(x: 2, y: 2)
-                }
                 .overlay(alignment: .topLeading) {
                     if let number { BookSlotNumber(number: number, filled: true) }
                 }

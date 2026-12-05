@@ -3,13 +3,16 @@ import SwiftUI
 /// "Get a new pack" card: costs 1 credit; when out of credits it shows the live countdown
 /// to the next one (ticks once a second only then).
 struct GetPackCard: View {
+    var title = "Get a new pack"
+    var subtitle = "1 credit · pick who it's from"
+    var identifier = "packs.getNew"
     var action: () -> Void
     private let credits = PackCredits.shared
 
     var body: some View {
         Button(action: action) {
             if credits.canRedeem {
-                content(subtitle: "1 credit · pick who it's from", enabled: true)
+                content(subtitle: subtitle, enabled: true)
             } else {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     let wait = credits.nextCreditDate(at: context.date)
@@ -19,13 +22,13 @@ struct GetPackCard: View {
             }
         }
         .buttonStyle(GetPackPressStyle())
-        .accessibilityIdentifier("packs.getNew")
+        .accessibilityIdentifier(identifier)
     }
 
     private func content(subtitle: String, enabled: Bool) -> some View {
         HStack(spacing: Theme.Space.m) {
             ZStack {
-                Circle().fill(Theme.pinkMist).frame(width: 48, height: 48)
+                Circle().fill(Theme.stickerBorder).frame(width: 48, height: 48)
                 Image("GetPackIcon")
                     .resizable()
                     .scaledToFit()
@@ -35,13 +38,17 @@ struct GetPackCard: View {
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text("Get a new pack")
+                Text(title)
                     .font(Theme.Fonts.headline)
                     .foregroundStyle(Theme.pinkInk)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Text(subtitle)
                     .font(Theme.Fonts.caption)
                     .foregroundStyle(Theme.pinkInk.opacity(0.75))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             Spacer(minLength: 0)
             Image(systemName: enabled ? "plus.circle.fill" : "clock.fill")
