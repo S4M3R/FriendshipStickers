@@ -17,6 +17,18 @@ enum StickerStyle: String, CaseIterable, Identifiable {
         }
     }
 
+    var iconAsset: String {
+        switch self {
+        case .pinkGloss: "StyleIconPinkGloss"
+        case .cartoon: "StyleIconCartoon"
+        case .toy3D: "StyleIconToy3D"
+        case .anime: "StyleIconAnime"
+        case .pixel: "StyleIconPixel"
+        case .watercolor: "StyleIconWatercolor"
+        case .original: "StyleIconOriginal"
+        }
+    }
+
     var symbol: String {
         switch self {
         case .pinkGloss: "sparkles"

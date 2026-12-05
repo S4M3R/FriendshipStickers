@@ -237,16 +237,20 @@ struct CaptureView: View {
                 ForEach(StickerStyle.allCases) { s in
                     let selected = s == style
                     Button {
-                        withAnimation(Theme.Motion.press) { style = s }
+                        withAnimation(reduceMotion ? nil : Theme.Motion.press) { style = s }
                     } label: {
-                        Label(s.label, systemImage: s.symbol)
-                            .font(Theme.Fonts.headline)
-                            .foregroundStyle(Theme.pinkInk)
-                            .padding(.vertical, Theme.Space.s)
-                            .padding(.horizontal, Theme.Space.m)
-                            .background(Capsule().fill(selected ? Theme.pink : Theme.pinkMist.opacity(0.92)))
-                            .overlay(Capsule().strokeBorder(selected ? Theme.pinkDeep : Theme.pink, lineWidth: 2))
-                            .scaleEffect(selected ? 1.05 : 1)
+                        Label {
+                            Text(s.label)
+                        } icon: {
+                            stickerIcon(s.iconAsset, fallback: s.symbol, size: 26, symbolSize: 17)
+                        }
+                        .font(Theme.Fonts.headline)
+                        .foregroundStyle(Theme.pinkInk)
+                        .padding(.vertical, Theme.Space.s)
+                        .padding(.horizontal, Theme.Space.m)
+                        .background(Capsule().fill(selected ? Theme.pink : Theme.pinkMist.opacity(0.92)))
+                        .overlay(Capsule().strokeBorder(selected ? Theme.pinkDeep : Theme.pink, lineWidth: 2))
+                        .scaleEffect(selected && !reduceMotion ? 1.08 : 1)
                     }
                     .buttonStyle(.plain)
                 }
@@ -269,9 +273,7 @@ struct CaptureView: View {
                     .fill(Theme.pink)
                     .frame(width: 68, height: 68)
                     .scaleEffect(shutterPressed ? 0.82 : 1)
-                Image(systemName: "sparkles")
-                    .font(.system(size: 24, weight: .bold))
-                    .foregroundStyle(Theme.pinkInk)
+                stickerIcon("CamIconShutter", fallback: "sparkles", size: 44, symbolSize: 24)
                     .scaleEffect(shutterPressed ? 0.82 : 1)
             }
             .shadow(color: Theme.shadow, radius: 8, y: 6)
@@ -285,7 +287,7 @@ struct CaptureView: View {
 
     private var libraryButton: some View {
         PhotosPicker(selection: $libraryItem, matching: .images, photoLibrary: .shared()) {
-            roundIcon("photo.on.rectangle")
+            roundIcon("CamIconLibrary", fallback: "photo.on.rectangle")
         }
         .disabled(isShooting)
         .accessibilityLabel("Choose from photos")
@@ -297,7 +299,7 @@ struct CaptureView: View {
             Button {
                 camera.flip()
             } label: {
-                roundIcon("arrow.triangle.2.circlepath.camera")
+                roundIcon("CamIconFlip", fallback: "arrow.triangle.2.circlepath.camera")
                     .rotation3DEffect(.degrees(camera.position == .front ? 180 : 0), axis: (x: 0, y: 1, z: 0))
                     .animation(reduceMotion ? nil : Theme.Motion.flip, value: camera.position)
             }
@@ -310,14 +312,29 @@ struct CaptureView: View {
         }
     }
 
-    private func roundIcon(_ symbol: String) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: 20, weight: .bold))
-            .foregroundStyle(Theme.pinkInk)
+    private func roundIcon(_ asset: String, fallback symbol: String) -> some View {
+        stickerIcon(asset, fallback: symbol, size: 34, symbolSize: 20)
             .frame(width: 52, height: 52)
-            .background(Circle().fill(Theme.pinkMist.opacity(0.92)))
+            .background(Circle().fill(Theme.pinkMist))
             .overlay(Circle().strokeBorder(Theme.pink, lineWidth: 2))
             .shadow(color: Theme.shadow, radius: 6, y: 3)
+    }
+
+    private func stickerIcon(_ asset: String, fallback symbol: String, size: CGFloat, symbolSize: CGFloat) -> some View {
+        Group {
+            if let artwork = UIImage(named: asset) {
+                Image(uiImage: artwork)
+                    .renderingMode(.original)
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                Image(systemName: symbol)
+                    .font(.system(size: symbolSize, weight: .bold))
+                    .foregroundStyle(Theme.pinkInk)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 
     // MARK: - Actions
