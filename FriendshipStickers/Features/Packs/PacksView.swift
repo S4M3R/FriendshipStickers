@@ -2,14 +2,12 @@ import SwiftUI
 import SwiftData
 
 /// Packs tab root: carousel of unopened friend packs, empty state with a demo
-/// "Get a new pack" button, the user's own packs, and a small opened-history row.
+/// "Get a new pack" button, and the user's own packs.
 struct PacksView: View {
     @Environment(\.modelContext) private var modelContext
     // Friends' gift packs only; the user's own packs (isMine) open from the "My packs" row.
     @Query(filter: #Predicate<Pack> { !$0.opened && !$0.isMine }, sort: \Pack.createdAt, order: .reverse)
     private var packs: [Pack]
-    @Query(filter: #Predicate<Pack> { $0.opened && !$0.isMine }, sort: \Pack.createdAt, order: .reverse)
-    private var openedPacks: [Pack]
     @Query(filter: #Predicate<Pack> { $0.isMine }, sort: \Pack.createdAt, order: .reverse)
     private var myPacks: [Pack]
 
@@ -36,7 +34,6 @@ struct PacksView: View {
                         .frame(maxWidth: .infinity)
                     }
                     if !myPacks.isEmpty { MyPacksSection(packs: myPacks, onOpen: { openingPack = $0 }) }
-                    if !openedPacks.isEmpty { history }
                 }
                 .padding(.vertical, Theme.Space.l)
             }
@@ -97,31 +94,6 @@ struct PacksView: View {
         .padding(.horizontal, Theme.Space.xl)
         .padding(.top, Theme.Space.xxl)
         .frame(maxWidth: .infinity)
-    }
-
-    private var history: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("Opened")
-                .font(Theme.Fonts.caption).textCase(.uppercase).tracking(1)
-                .foregroundStyle(Theme.inkSecondary)
-                .padding(.horizontal, Theme.Space.l)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Theme.Space.s) {
-                    ForEach(openedPacks.prefix(12)) { pack in
-                        HStack(spacing: Theme.Space.xs) {
-                            Image(systemName: "envelope.open.fill")
-                            Text(pack.fromFriend)
-                        }
-                        .font(Theme.Fonts.caption)
-                        .foregroundStyle(Theme.pinkInk)
-                        .padding(.horizontal, Theme.Space.m).padding(.vertical, Theme.Space.s)
-                        .background(Capsule().fill(Theme.pinkMist))
-                        .overlay(Capsule().strokeBorder(Theme.pink, lineWidth: 1))
-                    }
-                }
-                .padding(.horizontal, Theme.Space.l)
-            }
-        }
     }
 
     private func dealPack() {
