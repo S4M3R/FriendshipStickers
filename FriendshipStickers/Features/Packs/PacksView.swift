@@ -150,12 +150,11 @@ struct PacksView: View {
 
     private var emptyState: some View {
         VStack(spacing: Theme.Space.l) {
-            ZStack {
-                Circle().fill(Theme.pinkSoft).frame(width: 140, height: 140)
-                Image(systemName: "gift.fill")
-                    .font(.system(size: 56, weight: .bold))
-                    .foregroundStyle(Theme.pinkDeep)
-            }
+            Image("IllustrationAllCaughtUp")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 140, height: 140)
+                .accessibilityHidden(true)
             Text("All caught up")
                 .font(Theme.Fonts.title)
                 .foregroundStyle(Theme.pinkInk)

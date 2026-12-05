@@ -177,7 +177,6 @@ struct CaptureView: View {
             ProgressView().tint(Theme.pinkDeep)
         case .denied:
             placeholderCard(
-                icon: "camera.badge.ellipsis",
                 title: "Camera's snoozing",
                 subtitle: "Let Stickers use the camera to snap anything. Or pick a photo instead.",
                 action: {
@@ -190,7 +189,6 @@ struct CaptureView: View {
                 })
         case .unavailable:
             placeholderCard(
-                icon: "camera.fill",
                 title: "No camera here",
                 subtitle: "Pick a photo of anything to make a sticker.",
                 action: {
@@ -202,12 +200,15 @@ struct CaptureView: View {
         }
     }
 
-    private func placeholderCard<Action: View>(icon: String, title: String, subtitle: String,
-                                               @ViewBuilder action: () -> Action) -> some View {
+    private func placeholderCard<Action: View>(
+        title: String, subtitle: String, @ViewBuilder action: () -> Action
+    ) -> some View {
         VStack(spacing: Theme.Space.m) {
-            Image(systemName: icon)
-                .font(.system(size: 52, weight: .bold))
-                .foregroundStyle(Theme.pinkDeep)
+            Image("IllustrationCamera")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 68, height: 60)
+                .accessibilityHidden(true)
             Text(title)
                 .font(Theme.Fonts.title)
                 .foregroundStyle(Theme.pinkInk)

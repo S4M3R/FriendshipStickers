@@ -56,31 +56,11 @@ struct CardBackView: View {
                     .overlay(Circle().inset(by: d * 0.12).strokeBorder(Theme.pink, lineWidth: d * 0.025))
                     .shadow(color: Theme.pinkInk.opacity(0.45), radius: d * 0.08, y: d * 0.05)
 
-                // Die-cut heart sticker: white outline behind a glossy pink heart.
-                ZStack {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: d * 0.5, weight: .black))
-                        .foregroundStyle(Theme.stickerBorder)
-                        .scaleEffect(1.22)
-                        .shadow(color: Theme.pinkInk.opacity(0.35), radius: d * 0.03, y: d * 0.025)
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: d * 0.5, weight: .black))
-                        .foregroundStyle(LinearGradient(colors: [Theme.pink, Theme.pinkDeep],
-                                                        startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .overlay(alignment: .topLeading) {
-                            Capsule()
-                                .fill(Theme.stickerBorder.opacity(0.7))
-                                .frame(width: d * 0.1, height: d * 0.05)
-                                .rotationEffect(.degrees(-35))
-                                .offset(x: d * 0.08, y: d * 0.1)
-                        }
-                }
-                .rotationEffect(.degrees(-8))
-
-                Image(systemName: "sparkle")
-                    .font(.system(size: d * 0.16, weight: .bold))
-                    .foregroundStyle(Theme.pinkDeep)
-                    .offset(x: d * 0.3, y: -d * 0.28)
+                Image("IllustrationCardBackHeart")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: d * 0.74, height: d * 0.74)
+                    .accessibilityHidden(true)
             }
             .frame(width: d, height: d)
 

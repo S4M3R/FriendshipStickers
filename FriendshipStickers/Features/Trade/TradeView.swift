@@ -137,11 +137,11 @@ struct TradeView: View {
                 .offset(x: done ? 0 : (swapped ? -half : half))
                 .zIndex(1)
             if phase == .picking {
-                Image(systemName: "arrow.left.arrow.right")
-                    .font(.system(size: 18, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Theme.pinkInk)
+                Image("IllustrationTradeSwap")
+                    .resizable()
+                    .scaledToFit()
                     .frame(width: 36, height: 36)
-                    .background(Circle().fill(Theme.pink))
+                    .accessibilityHidden(true)
                     .zIndex(3)
             }
             if !done {

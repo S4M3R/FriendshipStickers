@@ -53,12 +53,11 @@ struct BookCover: View {
     @ViewBuilder
     private var fan: some View {
         if highlights.isEmpty {
-            ZStack {
-                Circle().fill(Theme.pink.opacity(0.5)).frame(width: 100, height: 100)
-                Image(systemName: "sparkles")
-                    .font(.system(size: 40, weight: .bold, design: .rounded))
-                    .foregroundStyle(Theme.pinkInk)
-            }
+            Image("IllustrationBookCover")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 100, height: 100)
+                .accessibilityHidden(true)
         } else {
             let n = highlights.count
             ZStack {
