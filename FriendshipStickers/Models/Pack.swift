@@ -29,11 +29,19 @@ final class Pack {
         self.isMine = isMine
     }
 
-    /// Always an image: the user's profile picture on their own packs, else the stored cover,
-    /// or the sender's generated avatar. Decoded once and cached (views read this on every body pass).
+    /// Always an image. The user's own packs show the first sticker they made for it (stored as the
+    /// cover when the pack is created; else the pack's oldest sticker). Packs dealt from "Mine" show
+    /// the profile picture. Otherwise the stored cover, or the sender's generated avatar.
+    /// Decoded once and cached (views read this on every body pass).
     var coverImage: UIImage? {
-        if isMine || fromFriend == "You" { return People.shared.meAvatar }
-        guard let data = coverImageData else { return FriendAvatar.image(for: fromFriend) }
+        var stored = coverImageData
+        if isMine {
+            if stored == nil { stored = stickers.min(by: { $0.createdAt < $1.createdAt })?.imageData }
+            if stored == nil { return People.shared.meAvatar }
+        } else if fromFriend == "You" {
+            return People.shared.meAvatar
+        }
+        guard let data = stored else { return FriendAvatar.image(for: fromFriend) }
         let key = "\(id.uuidString)-\(data.count)" as NSString
         if let hit = Self.coverCache.object(forKey: key) { return hit }
         guard let image = UIImage(data: data) else { return FriendAvatar.image(for: fromFriend) }
