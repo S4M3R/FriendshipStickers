@@ -3,6 +3,8 @@ import SwiftUI
 /// A few twinkling sparkles orbiting a legendary sticker. Static under Reduce Motion.
 struct SparkleField: View {
     var size: CGFloat
+    /// false: a still frame at t = 0 (used in grids).
+    var animates: Bool = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Unit positions (-1...1) around the sticker edge + relative glyph size.
@@ -11,7 +13,7 @@ struct SparkleField: View {
     ]
 
     var body: some View {
-        if reduceMotion {
+        if reduceMotion || !animates {
             sparkles(time: 0)
         } else {
             TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { ctx in

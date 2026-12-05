@@ -23,7 +23,7 @@ struct MyPackDetailView: View {
                     LazyVGrid(columns: columns, spacing: Theme.Space.xl) {
                         ForEach(Array(stickers.enumerated()), id: \.element.id) { index, sticker in
                             VStack(spacing: Theme.Space.s) {
-                                StickerView(sticker: sticker, size: 140)
+                                StickerView(sticker: sticker, size: 140, animatesEffects: false) // grid: still foil, no per-cell motion
                                     .rotationEffect(.degrees(restingTilt(index)))
                                 Text(sticker.name)
                                     .font(Theme.Fonts.headline)

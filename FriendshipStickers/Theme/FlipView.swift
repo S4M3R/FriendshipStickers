@@ -10,6 +10,9 @@ import SwiftUI
 /// - **Toss**: the flip axis leans slightly, so it reads as tossed rather than hinged.
 /// - **Tilt**: `tilt` (-1...1) leans the whole card in screen space and is published as
 ///   `\.cardTilt` so faces can steer gloss and holo.
+/// - **Device tilt**: pass `deviceTilt` to add `MotionManager` tilt (scaled) on top of `tilt`.
+///   It's read here rather than by the caller so motion updates only re-run this view, not the
+///   whole card that builds the faces. The caller still owns `MotionManager.start()/stop()`.
 /// Under Reduce Motion it crossfades the faces in place.
 struct FlipView<Front: View, Back: View>: View, Animatable {
     var angle: Double
@@ -17,19 +20,22 @@ struct FlipView<Front: View, Back: View>: View, Animatable {
     var cornerRadius: CGFloat
     var thickness: CGFloat
     var castsShadow: Bool
+    /// Scale for device tilt added on top of `tilt`; nil = ignore device motion.
+    var deviceTilt: CGFloat?
     let front: Front
     let back: Back
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(angle: Double, tilt: CGSize = .zero, cornerRadius: CGFloat = Theme.Radius.card,
-         thickness: CGFloat = 4, castsShadow: Bool = true,
+         thickness: CGFloat = 4, castsShadow: Bool = true, deviceTilt: CGFloat? = nil,
          @ViewBuilder front: () -> Front, @ViewBuilder back: () -> Back) {
         self.angle = angle
         self.tilt = tilt
         self.cornerRadius = cornerRadius
         self.thickness = thickness
         self.castsShadow = castsShadow
+        self.deviceTilt = deviceTilt
         self.front = front()
         self.back = back()
     }
@@ -50,7 +56,16 @@ struct FlipView<Front: View, Back: View>: View, Animatable {
         (x: 0, y: 1, z: 0.09 * CGFloat(abs(sin(angle * .pi / 180))))
     }
 
+    /// `tilt` plus scaled device motion (when enabled and active).
+    private var effectiveTilt: CGSize {
+        guard let k = deviceTilt, !reduceMotion else { return tilt }
+        let motion = MotionManager.shared
+        guard motion.isActive else { return tilt }
+        return CGSize(width: tilt.width + motion.tilt.width * k, height: tilt.height + motion.tilt.height * k)
+    }
+
     var body: some View {
+        let tilt = effectiveTilt
         let radians = angle * .pi / 180
         let c = cos(radians), s = sin(radians)
         let edgeOn = abs(s)            // 0 face-on … 1 edge-on

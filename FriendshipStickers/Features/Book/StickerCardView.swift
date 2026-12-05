@@ -33,17 +33,15 @@ struct StickerCardView: View {
     /// Degrees of spin per point dragged.
     private let spinPerPoint = 0.6
 
+    /// Drag tilt only. Device tilt is applied inside `FlipView` (`deviceTilt:`) so motion
+    /// updates don't re-run this whole body (faces, stats decode, date formatting) at 60Hz.
     private var tilt: CGSize {
-        if dragging { return CGSize(width: 0, height: dragPitch) }
-        if motion.isActive && !reduceMotion {
-            return CGSize(width: motion.tilt.width * 0.7, height: motion.tilt.height * 0.7)
-        }
-        return .zero
+        dragging ? CGSize(width: 0, height: dragPitch) : .zero
     }
 
     var body: some View {
         VStack(spacing: Theme.Space.l) {
-            FlipView(angle: angle + dragAngle, tilt: tilt, thickness: 5) {
+            FlipView(angle: angle + dragAngle, tilt: tilt, thickness: 5, deviceTilt: dragging ? nil : 0.7) {
                 front
             } back: {
                 back

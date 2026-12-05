@@ -11,28 +11,34 @@ struct StickerView: View {
     var tilt: CGSize? = nil
     /// Set false to render a plain sticker (no animated foil/sparkles), e.g. tiny thumbnails.
     var showsEffects: Bool = true
+    /// Set false for grids: rarity effects are drawn as a still frame (no device motion, no
+    /// per-frame timelines), so dozens of cells cost nothing while idle.
+    var animatesEffects: Bool = true
 
-    init(sticker: Sticker, size: CGFloat = 160, tilt: CGSize? = nil, showsEffects: Bool = true) {
+    init(sticker: Sticker, size: CGFloat = 160, tilt: CGSize? = nil, showsEffects: Bool = true,
+         animatesEffects: Bool = true) {
         self.sticker = sticker
         self.size = size
         self.tilt = tilt
         self.showsEffects = showsEffects
+        self.animatesEffects = animatesEffects
     }
 
     var body: some View {
-        let image = StickerImageCache.image(for: sticker)
+        // Decoded at (roughly) display size, not the stored 1-2k px PNG.
+        let image = StickerImageCache.image(for: sticker, pointSize: size)
         let rarity = sticker.rarity
 
         art(image)
             .overlay { gloss.mask { silhouette(image) }.allowsHitTesting(false) }
             .overlay {
-                if showsEffects && rarity == .rare {
+                if showsEffects && animatesEffects && rarity == .rare {
                     GlossSweep().mask { silhouette(image) }
                 }
             }
             .overlay {
                 if showsEffects && rarity.isShiny {
-                    HoloShimmer(tilt: tilt, intensity: rarity == .legendary ? 0.55 : 0.5)
+                    HoloShimmer(tilt: tilt, intensity: rarity == .legendary ? 0.55 : 0.5, isStatic: !animatesEffects)
                         .mask { silhouette(image) }
                 }
             }
@@ -48,7 +54,7 @@ struct StickerView: View {
             .shadow(color: Theme.shadow, radius: 8, y: 6)
             .overlay {
                 if showsEffects && rarity == .legendary {
-                    SparkleField(size: size)
+                    SparkleField(size: size, animates: animatesEffects)
                 }
             }
             .accessibilityElement(children: .ignore)

@@ -125,7 +125,7 @@ private struct BookCell: View {
 
     var body: some View {
         VStack(spacing: Theme.Space.s) {
-            StickerView(sticker: sticker, size: 140)
+            StickerView(sticker: sticker, size: 140, animatesEffects: false) // grid: still foil, no per-cell motion
                 .rotationEffect(.degrees(restingAngle))
                 .padding(.top, Theme.Space.s)
             Text(sticker.name)
