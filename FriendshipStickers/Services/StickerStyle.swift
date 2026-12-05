@@ -31,25 +31,37 @@ enum StickerStyle: String, CaseIterable, Identifiable {
 
     var usesAI: Bool { self != .original }
 
-    /// Style-specific part of the Runware prompt.
+    /// Style description dropped into the edit instruction. No hex codes: edit models tend to print them as text.
     var promptStyle: String {
         switch self {
-        case .pinkGloss: "glossy candy pink #FFBAFF color palette, holographic shimmer highlights, cute collectible sticker art, soft studio lighting"
-        case .cartoon: "bold flat cartoon illustration, thick clean outlines, bright pink #FFBAFF accents, playful sticker art"
-        case .toy3D: "cute 3D vinyl toy figure render, smooth plastic, soft pink #FFBAFF tones, pixar-like lighting"
-        case .anime: "anime cel-shaded illustration, big expressive eyes, pastel pink #FFBAFF palette, sparkles"
-        case .pixel: "16-bit pixel art sprite, crisp pixels, limited pastel pink #FFBAFF palette"
-        case .watercolor: "soft watercolor painting, delicate pink #FFBAFF washes, hand-painted paper texture"
+        case .pinkGloss: "glossy candy-pink collectible sticker art, pastel pink palette, holographic shimmer highlights, soft studio lighting"
+        case .cartoon: "bold flat cartoon illustration, thick clean outlines, bright pastel pink accents, playful"
+        case .toy3D: "cute 3D vinyl toy figure render, smooth glossy plastic, soft pastel pink tones, warm studio lighting"
+        case .anime: "anime cel-shaded illustration, expressive eyes, pastel pink palette, little sparkles"
+        case .pixel: "16-bit pixel art sprite, crisp visible pixels, limited pastel pink palette"
+        case .watercolor: "soft watercolor painting, delicate pastel pink washes, hand-painted paper texture"
         case .original: ""
         }
     }
 
-    /// FLUX needs high strength to restyle; flatter styles need a bit more.
-    var strength: Double {
-        switch self {
-        case .pinkGloss, .watercolor: 0.8
-        case .cartoon, .anime, .toy3D, .pixel: 0.85
-        case .original: 0
+    /// Instruction for an image-editing model (GPT Image / Nano Banana), which follow plain-language edits.
+    /// `transparent`: the model outputs real alpha, so it draws the white die-cut border itself.
+    /// Otherwise the background must stay plain white so the on-device Vision cutout can lift the result
+    /// again (CutoutService then adds the border).
+    func editPrompt(kind: StickerKind, transparent: Bool = false) -> String {
+        let subject: String
+        switch kind {
+        case .friend:
+            subject = "Turn the person in this photo into a die-cut sticker in this style: \(promptStyle). " +
+                "Keep their exact face, identity, hairstyle and expression clearly recognisable. "
+        case .place:
+            subject = "Turn the main place in this photo into a die-cut sticker in this style: \(promptStyle). " +
+                "Keep its recognisable features, drawn as a single compact object or vignette. "
         }
+        let background = transparent
+            ? "Thick white die-cut sticker border around the silhouette, centered, on a transparent background. "
+            : "Centered, isolated on a plain pure white background. "
+        return subject + background +
+            "No text, no letters, no words, no names, no logos, no watermark."
     }
 }

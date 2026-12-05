@@ -3,7 +3,7 @@ import Observation
 import UIKit
 
 /// Photo + story -> `StickerDraft`.
-/// cutout (on-device) -> [style (Runware | pink tint)] || [place lore (Context.dev) -> card text (OpenAI | local)].
+/// cutout (on-device) -> [style (OpenAI GPT Image | Runware Nano Banana | pink tint)] || [place lore (Context.dev) -> card text (OpenAI | local)].
 /// Every network step has a fallback and a timeout; total time is capped at ~25s, so it always produces a sticker.
 @MainActor
 @Observable
@@ -12,7 +12,7 @@ final class StickerPipeline {
     private(set) var stage: String = "Warming up the glitter"
     private(set) var isRunning = false
 
-    /// Set false to skip Runware styling and keep the plain cutout + local pink tint (faster, most reliable).
+    /// Set false to skip AI styling (OpenAI / Runware) and keep the plain cutout + local pink tint.
     var useRunware = true
 
     /// Hard cap for the whole pipeline (demo safety).
@@ -36,10 +36,13 @@ final class StickerPipeline {
 
         // Leave ~2s at the end for re-cutout/encoding.
         let remoteBudget = max(0, deadline.timeIntervalSinceNow - 2)
-        let runware = useRunware && style.usesAI && Secrets.runware != nil && cut.foundSubject
+        let remote = useRunware && style.usesAI && (Secrets.openAI != nil || Secrets.runware != nil)
+        // Friends: send the lifted person (cleaner likeness). Places: Vision tends to grab a random
+        // passer-by, so send the whole photo and let the edit model pick out the place.
+        let editInput = (kind == .friend && cut.foundSubject) ? cut.subject : photo
 
-        async let styledTask: UIImage? = runware
-            ? Self.remoteStyle(subject: cut.subject, style: style, budget: min(remoteBudget, RunwareService.timeout))
+        async let styledTask: UIImage? = remote
+            ? Self.remoteStyle(image: editInput, kind: kind, style: style, budget: remoteBudget)
             : nil
         async let textTask: StickerText = Self.cardText(kind: kind, story: story, placeName: placeName,
                                                        budget: remoteBudget)
@@ -61,13 +64,36 @@ final class StickerPipeline {
                             story: storyField, stats: text.stats, rarity: text.rarity)
     }
 
-    /// Runware restyle, then re-run the cutout to recover transparency + border. Nil -> use local tint.
-    nonisolated private static func remoteStyle(subject: UIImage, style: StickerStyle, budget: TimeInterval) async -> UIImage? {
-        await withTimeout(seconds: budget) { () async -> UIImage? in
-            guard let styled = await RunwareService.stylize(subject, style: style) else { return nil }
-            let recut = await CutoutService.cutout(styled)
-            return recut.foundSubject ? recut.sticker : nil
+    /// AI restyle: OpenAI GPT Image (transparent, just trimmed) -> else Runware Nano Banana 2 Lite
+    /// (white background, re-cut with Vision). Nil -> caller uses the local pink tint.
+    nonisolated private static func remoteStyle(image: UIImage, kind: StickerKind, style: StickerStyle,
+                                                budget: TimeInterval) async -> UIImage? {
+        let start = Date()
+        if Secrets.openAI != nil,
+           let styled = await withTimeout(seconds: min(budget, OpenAIImageService.timeout), {
+               await OpenAIImageService.stylize(image, kind: kind, style: style)
+           }),
+           let sticker = await finish(styled) {
+            return sticker
         }
+        let left = budget - Date().timeIntervalSince(start)
+        // Nano Banana 2 Lite takes ~7s; not worth starting with less time than this.
+        guard Secrets.runware != nil, left >= 8 else { return nil }
+        return await withTimeout(seconds: min(left, RunwareService.timeout)) { () async -> UIImage? in
+            guard let styled = await RunwareService.stylize(image, kind: kind, style: style) else { return nil }
+            return await finish(styled)
+        }
+    }
+
+    /// Real transparency -> trim; opaque -> Vision re-cutout + border. Nil if no subject comes back.
+    nonisolated private static func finish(_ styled: UIImage) async -> UIImage? {
+        if let trimmed = await Task.detached(priority: .userInitiated, operation: {
+            OpenAIImageService.trimTransparent(styled)
+        }).value {
+            return trimmed
+        }
+        let recut = await CutoutService.cutout(styled)
+        return recut.foundSubject ? recut.sticker : nil
     }
 
     /// Place lore (short budget) feeding OpenAI, with local fallback. Never fails.

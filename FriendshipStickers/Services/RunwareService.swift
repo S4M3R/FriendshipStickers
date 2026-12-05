@@ -1,44 +1,43 @@
 import Foundation
 import UIKit
 
-/// Runware image-to-image: restyles the subject as a pink glossy sticker.
-/// Returns nil when there is no key or anything fails; callers fall back to `PinkTintStyler`.
+/// Runware instruction-based image editing: "turn this photo into a sticker in style X".
+/// Nano Banana 2 Lite (Gemini Flash Image, ~7s, keeps faces, no stray text). Runner-up in the Dec 2026
+/// eval, used when `OpenAIImageService` fails or has no key.
+/// Returns nil when there is no key or it fails; callers fall back to `PinkTintStyler`.
 /// Output is opaque (white background), so re-run `CutoutService` on it.
 enum RunwareService {
     static let endpoint = URL(string: "https://api.runware.ai/v1")!
-    /// FLUX.1 [dev]. Guidance-distilled: strength below ~0.8 changes little, so keep it high-ish.
-    static let model = "runware:101@1"
-    static let timeout: TimeInterval = 20
+    /// Nano Banana 2 Lite: 6.6-8.3s in the eval.
+    static let model = "google:nano-banana@2-lite"
+    /// Per-request cap; the pipeline also caps the whole step.
+    static let timeout: TimeInterval = 12
 
-    /// FLUX ignores negative prompts, so "no text" must live in the positive prompt.
-    static func prompt(for style: StickerStyle) -> String {
-        "die-cut sticker of the same subject, keep the exact likeness, face and pose, \(style.promptStyle), " +
-        "clean bold outline, plain white background, centered. " +
-        "Absolutely no text, no letters, no words, no names, no captions, no labels, no logos, no watermark."
+    /// `image`: friend -> subject cutout (flattened on white here); place -> the full photo.
+    static func stylize(_ image: UIImage, kind: StickerKind = .friend,
+                        style: StickerStyle = .pinkGloss) async -> UIImage? {
+        guard let key = Secrets.runware, style.usesAI else { return nil }
+        guard let png = inputImage(from: image).pngData() else { return nil }
+        let dataURI = "data:image/png;base64," + png.base64EncodedString()
+        return await request(key: key, task: task(prompt: style.editPrompt(kind: kind), image: dataURI))
     }
-    static let negativePrompt = "text, letters, words, typography, caption, name, label, logo, watermark, extra people, distorted face, extra limbs, busy background, frame"
 
-    static func stylize(_ subject: UIImage, style: StickerStyle = .pinkGloss) async -> UIImage? {
-        guard let key = Secrets.runware else { return nil }
-        let (seed, width, height) = seedImage(from: subject)
-        guard let png = seed.pngData() else { return nil }
-
-        let task: [String: Any] = [
+    private static func task(prompt: String, image: String) -> [String: Any] {
+        [
             "taskType": "imageInference",
             "taskUUID": UUID().uuidString.lowercased(),
             "model": model,
-            "positivePrompt": prompt(for: style),
-            "negativePrompt": negativePrompt,
-            "seedImage": "data:image/png;base64," + png.base64EncodedString(),
-            "strength": style.strength,
-            "width": width,
-            "height": height,
-            "steps": 24,
+            "positivePrompt": prompt,
+            "inputs": ["referenceImages": [image]],
+            "resolution": "1K",
+            "settings": ["thinking": "MINIMAL"],
             "numberResults": 1,
             "outputType": "base64Data",
             "outputFormat": "PNG",
         ]
+    }
 
+    private static func request(key: String, task: [String: Any]) async -> UIImage? {
         var request = URLRequest(url: endpoint, timeoutInterval: timeout)
         request.httpMethod = "POST"
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
@@ -70,25 +69,19 @@ enum RunwareService {
         }
     }
 
-    /// Subject flattened onto white, padded to a canvas whose sides are multiples of 64 (max 1024).
-    private static func seedImage(from subject: UIImage) -> (UIImage, Int, Int) {
-        let size = subject.size
-        let longest = max(size.width, size.height, 1)
-        let scale = 896 / longest
-        let fitted = CGSize(width: size.width * scale, height: size.height * scale)
-        func round64(_ v: CGFloat) -> Int { min(1024, max(512, Int(((v + 128) / 64).rounded(.up)) * 64)) }
-        let w = round64(fitted.width), h = round64(fitted.height)
-        let canvas = CGSize(width: w, height: h)
+    /// Flattened onto white (transparent cutouts confuse edit models), longest side max 1024.
+    private static func inputImage(from image: UIImage) -> UIImage {
+        let size = image.size
+        let scale = min(1, 1024 / max(size.width, size.height, 1))
+        let canvas = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
         let format = UIGraphicsImageRendererFormat()
         format.opaque = true
         format.scale = 1
-        let img = UIGraphicsImageRenderer(size: canvas, format: format).image { ctx in
+        return UIGraphicsImageRenderer(size: canvas, format: format).image { ctx in
             UIColor.white.setFill()
             ctx.fill(CGRect(origin: .zero, size: canvas))
-            let origin = CGPoint(x: (canvas.width - fitted.width) / 2, y: (canvas.height - fitted.height) / 2)
-            subject.draw(in: CGRect(origin: origin, size: fitted))
+            image.draw(in: CGRect(origin: .zero, size: canvas))
         }
-        return (img, w, h)
     }
 
     private static func decodeBase64(_ string: String) -> UIImage? {
