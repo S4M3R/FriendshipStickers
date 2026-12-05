@@ -1,31 +1,99 @@
 import SwiftData
 import UIKit
 
-/// Seeds the user's profile, fake friends with their sticker collections, and (first launch)
-/// starter stickers + a few friend packs. Safe on existing installs: never wipes data.
+/// Seeds the user's profile and the demo world: friends with real-looking sticker collections
+/// (bundled `seed.json` + images), a partly filled Book and a few friend packs to open.
+/// Bumping `version` wipes old data (keeping the user's own profile) and reseeds once.
+/// Falls back to the old emoji roster if the bundled manifest is missing.
 enum SeedData {
-    static func seedIfNeeded(_ context: ModelContext) {
-        let packCount = (try? context.fetchCount(FetchDescriptor<Pack>())) ?? 0
-        let friendCount = (try? context.fetchCount(FetchDescriptor<Friend>())) ?? 0
-        let firstLaunch = packCount == 0 && friendCount == 0
+    static let version = 2
+    private static let versionKey = "seedVersion"
 
+    static func seedIfNeeded(_ context: ModelContext) {
+        let friendCount = (try? context.fetchCount(FetchDescriptor<Friend>(predicate: #Predicate { !$0.isMe }))) ?? 0
+        let stored = UserDefaults.standard.integer(forKey: versionKey)
+        if stored < version || friendCount == 0, let manifest = SeedManifest.load() {
+            reset(context, with: manifest)
+            UserDefaults.standard.set(version, forKey: versionKey)
+            return
+        }
         ensureMe(context)
-        if friendCount == 0 {
+        if friendCount == 0 { // no bundled manifest: old emoji roster
             let friends = seedFriends(context)
-            linkLegacyStickers(context)
-            if firstLaunch {
-                for s in [
-                    make(.friend, "🦄", "Captain Brunch", "Never met a mimosa she didn't toast.", [("Chaos", 7), ("Loyalty", 9), ("Brunch", 10)], .rare, by: "You"),
-                    make(.place, "☕️", "The Pink Bean", "Latte art so good it has a fan club.", [("Coziness", 9), ("Hidden-ness", 6), ("Vibes", 8)], .common, by: "You"),
-                ] { context.insert(s) }
-            }
-            // Packs waiting to open: the classic three on a fresh install, the newcomers otherwise.
-            let welcome = firstLaunch ? ["Maria", "Sam", "Juno"] : ["Leo", "Cami", "Nico"]
-            for friend in friends where welcome.contains(friend.name) {
-                PackDealer.deal(from: friend, in: context, saving: false)
-            }
+            for friend in friends.prefix(3) { PackDealer.deal(from: friend, in: context, saving: false) }
         }
         try? context.save()
+    }
+
+    /// Wipes all stickers, packs and friends (keeps the user's own profile) and reseeds the demo.
+    /// Used on a seed version bump and by the hidden "Reset demo data" action.
+    static func resetDemo(context: ModelContext) {
+        guard let manifest = SeedManifest.load() else { return }
+        reset(context, with: manifest)
+        UserDefaults.standard.set(version, forKey: versionKey)
+    }
+
+    private static func reset(_ context: ModelContext, with manifest: SeedManifest) {
+        for pack in (try? context.fetch(FetchDescriptor<Pack>())) ?? [] { context.delete(pack) }
+        for sticker in (try? context.fetch(FetchDescriptor<Sticker>())) ?? [] { context.delete(sticker) }
+        for friend in (try? context.fetch(FetchDescriptor<Friend>())) ?? [] where !friend.isMe {
+            context.delete(friend)
+        }
+        try? context.save()
+        ensureMe(context)
+        seed(manifest, in: context)
+        try? context.save()
+        People.shared.reload(from: context)
+    }
+
+    private static func seed(_ manifest: SeedManifest, in context: ModelContext) {
+        let now = Date.now
+        func ago(days: Double) -> Date { now.addingTimeInterval(-days * 86_400) }
+
+        var friends: [String: Friend] = [:]
+        var originals: [String: Sticker] = [:] // "friendKey/itemKey"
+        for person in manifest.friends {
+            let friend = Friend(name: person.name, avatarData: SeedManifest.imageData(person.avatar))
+            friend.createdAt = ago(days: person.daysAgo)
+            context.insert(friend)
+            friends[person.key] = friend
+            for item in person.stickers {
+                let s = Sticker(kind: StickerKind(rawValue: item.kind) ?? .thing,
+                                imageData: SeedManifest.imageData(item.file),
+                                name: item.name, flavor: item.flavor, story: item.flavor,
+                                stats: item.stats.map { StickerStat(name: $0.name, value: $0.value) },
+                                rarity: Rarity(rawValue: item.rarity) ?? .common,
+                                createdBy: person.name, createdAt: ago(days: item.daysAgo), inBook: false)
+                s.isCatalog = true
+                s.creatorID = friend.id
+                context.insert(s)
+                originals["\(person.key)/\(item.key)"] = s
+            }
+        }
+
+        /// A copy of a friend's original, linked like `PackDealer` does.
+        func copy(_ friendKey: String, _ itemKey: String, at date: Date, inBook: Bool) -> Sticker? {
+            guard let o = originals["\(friendKey)/\(itemKey)"], let friend = friends[friendKey] else { return nil }
+            let c = Sticker(kind: o.kind, imageData: o.imageData, name: o.name, flavor: o.flavor, story: o.story,
+                            stats: o.stats, rarity: o.rarity, createdBy: friend.name, createdAt: date, inBook: inBook)
+            c.sourceID = o.id
+            c.creatorID = friend.id
+            context.insert(c)
+            return c
+        }
+
+        for entry in manifest.book {
+            _ = copy(entry.friend, entry.sticker, at: ago(days: entry.daysAgo), inBook: true)
+        }
+        for entry in manifest.packs {
+            guard let friend = friends[entry.friend] else { continue }
+            let date = now.addingTimeInterval(-entry.hoursAgo * 3_600)
+            let stickers = entry.stickers.compactMap { copy(entry.friend, $0, at: date, inBook: false) }
+            let pack = Pack(title: "\(friend.name)'s Pack", fromFriend: friend.name, stickers: stickers,
+                            coverImageData: friend.avatarData)
+            pack.createdAt = date
+            context.insert(pack)
+        }
     }
 
     /// The user's own profile row (default: "You" with a pink initial avatar).
@@ -51,20 +119,6 @@ enum SeedData {
                 context.insert(s)
             }
             return friend
-        }
-    }
-
-    /// Existing installs: point old friend stickers (seeded/dealt before catalogs existed) at the
-    /// catalog original with the same name, so they count toward collection progress once.
-    private static func linkLegacyStickers(_ context: ModelContext) {
-        guard let all = try? context.fetch(FetchDescriptor<Sticker>()) else { return }
-        var originals: [String: Sticker] = [:]
-        for s in all where s.isOwnOriginal { originals[s.name] = s }
-        for s in all where s.isCatalog { originals[s.name] = s } // friend catalog wins
-        for s in all where !s.isCatalog && s.sourceID == nil && s.createdBy != "You" {
-            guard let original = originals[s.name] else { continue }
-            s.sourceID = original.id
-            s.creatorID = s.creatorID ?? original.creatorID
         }
     }
 

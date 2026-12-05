@@ -1,0 +1,1136 @@
+{
+ "friends": [
+  {
+   "key": "maya",
+   "name": "Maya",
+   "avatar": "seed_maya_avatar.jpg",
+   "daysAgo": 21,
+   "stickers": [
+    {
+     "key": "latte",
+     "file": "seed_maya_latte.png",
+     "kind": "thing",
+     "name": "Rosetta Supreme",
+     "flavor": "Third try today. Kenji the barista finally said \"not bad\".",
+     "stats": [
+      {
+       "name": "Foam",
+       "value": 10
+      },
+      {
+       "name": "Patience",
+       "value": 4
+      },
+      {
+       "name": "Caffeine",
+       "value": 9
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 19.5
+    },
+    {
+     "key": "croissant",
+     "file": "seed_maya_croissant.png",
+     "kind": "thing",
+     "name": "Butter Cloud",
+     "flavor": "Split it with nobody. Zero regrets.",
+     "stats": [
+      {
+       "name": "Flakiness",
+       "value": 10
+      },
+      {
+       "name": "Crumbs",
+       "value": 9
+      },
+      {
+       "name": "Sharing",
+       "value": 1
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 17.2
+    },
+    {
+     "key": "pourover",
+     "file": "seed_maya_pourover.png",
+     "kind": "thing",
+     "name": "Drip Ritual",
+     "flavor": "I timed it with a stopwatch. Theo left the room.",
+     "stats": [
+      {
+       "name": "Precision",
+       "value": 10
+      },
+      {
+       "name": "Speed",
+       "value": 2
+      },
+      {
+       "name": "Smugness",
+       "value": 8
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 12.8
+    },
+    {
+     "key": "cafe",
+     "file": "seed_maya_cafe.png",
+     "kind": "place",
+     "name": "Corner Cafe",
+     "flavor": "Our Sunday spot. The window seat is legally ours now.",
+     "stats": [
+      {
+       "name": "Coziness",
+       "value": 10
+      },
+      {
+       "name": "Wifi",
+       "value": 3
+      },
+      {
+       "name": "Pastries",
+       "value": 9
+      }
+     ],
+     "rarity": "holo",
+     "daysAgo": 9.4
+    },
+    {
+     "key": "selfie",
+     "file": "seed_maya_selfie.png",
+     "kind": "friend",
+     "name": "Iced Maya",
+     "flavor": "Me after my fourth cold brew pretending I'm fine.",
+     "stats": [
+      {
+       "name": "Energy",
+       "value": 10
+      },
+      {
+       "name": "Chill",
+       "value": 2
+      },
+      {
+       "name": "Sass",
+       "value": 9
+      }
+     ],
+     "rarity": "legendary",
+     "daysAgo": 5.1
+    },
+    {
+     "key": "beans",
+     "file": "seed_maya_beans.png",
+     "kind": "thing",
+     "name": "Bean Haul",
+     "flavor": "Ethiopian, washed, \"notes of blueberry\". It tastes like coffee.",
+     "stats": [
+      {
+       "name": "Aroma",
+       "value": 9
+      },
+      {
+       "name": "Price",
+       "value": 8
+      },
+      {
+       "name": "Hype",
+       "value": 7
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 2.3
+    }
+   ]
+  },
+  {
+   "key": "theo",
+   "name": "Theo",
+   "avatar": "seed_theo_avatar.jpg",
+   "daysAgo": 20,
+   "stickers": [
+    {
+     "key": "biscuit",
+     "file": "seed_theo_biscuit.png",
+     "kind": "thing",
+     "name": "Biscuit",
+     "flavor": "Biscuit stole a whole croissant off the table at Maya's cafe. No remorse.",
+     "stats": [
+      {
+       "name": "Fluff",
+       "value": 10
+      },
+      {
+       "name": "Loyalty",
+       "value": 10
+      },
+      {
+       "name": "Chaos",
+       "value": 8
+      }
+     ],
+     "rarity": "legendary",
+     "daysAgo": 18.6
+    },
+    {
+     "key": "raincoat",
+     "file": "seed_theo_raincoat.png",
+     "kind": "thing",
+     "name": "Rainy Day Biscuit",
+     "flavor": "Bought him a raincoat. He rolled in a puddle wearing it.",
+     "stats": [
+      {
+       "name": "Drip",
+       "value": 9
+      },
+      {
+       "name": "Dignity",
+       "value": 3
+      },
+      {
+       "name": "Fluff",
+       "value": 8
+      }
+     ],
+     "rarity": "holo",
+     "daysAgo": 14.0
+    },
+    {
+     "key": "ball",
+     "file": "seed_theo_ball.png",
+     "kind": "thing",
+     "name": "The Ball",
+     "flavor": "Ball number 47. The other 46 are in the lake.",
+     "stats": [
+      {
+       "name": "Bounce",
+       "value": 7
+      },
+      {
+       "name": "Slobber",
+       "value": 10
+      },
+      {
+       "name": "Lifespan",
+       "value": 1
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 11.5
+    },
+    {
+     "key": "park",
+     "file": "seed_theo_park.png",
+     "kind": "place",
+     "name": "Oak Hill",
+     "flavor": "6:45am loop. I know every dog's name and zero of the owners'.",
+     "stats": [
+      {
+       "name": "Grass",
+       "value": 9
+      },
+      {
+       "name": "Squirrels",
+       "value": 10
+      },
+      {
+       "name": "Coziness",
+       "value": 7
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 8.2
+    },
+    {
+     "key": "hike",
+     "file": "seed_theo_hike.png",
+     "kind": "friend",
+     "name": "Trail Buddies",
+     "flavor": "Biscuit carried the stick the whole 8k. I carried the snacks.",
+     "stats": [
+      {
+       "name": "Endurance",
+       "value": 8
+      },
+      {
+       "name": "Snacks",
+       "value": 10
+      },
+      {
+       "name": "Mud",
+       "value": 9
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 4.7
+    },
+    {
+     "key": "treats",
+     "file": "seed_theo_treats.png",
+     "kind": "thing",
+     "name": "Treat Stash",
+     "flavor": "He knows which drawer. He always knows.",
+     "stats": [
+      {
+       "name": "Crunch",
+       "value": 8
+      },
+      {
+       "name": "Begging",
+       "value": 10
+      },
+      {
+       "name": "Restraint",
+       "value": 0
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 1.6
+    }
+   ]
+  },
+  {
+   "key": "priya",
+   "name": "Priya",
+   "avatar": "seed_priya_avatar.jpg",
+   "daysAgo": 19,
+   "stickers": [
+    {
+     "key": "monstera",
+     "file": "seed_priya_monstera.png",
+     "kind": "thing",
+     "name": "Big Monty",
+     "flavor": "New leaf unfurled today. I cried a little, not gonna lie.",
+     "stats": [
+      {
+       "name": "Leafiness",
+       "value": 10
+      },
+      {
+       "name": "Drama",
+       "value": 7
+      },
+      {
+       "name": "Thirst",
+       "value": 6
+      }
+     ],
+     "rarity": "holo",
+     "daysAgo": 18.0
+    },
+    {
+     "key": "cat",
+     "file": "seed_priya_cat.png",
+     "kind": "thing",
+     "name": "Keyboard Mochi",
+     "flavor": "Mochi sent my boss \"jjjjjjjjjjj\". Honestly a fair review.",
+     "stats": [
+      {
+       "name": "Fluff",
+       "value": 10
+      },
+      {
+       "name": "Productivity",
+       "value": 0
+      },
+      {
+       "name": "Chaos",
+       "value": 9
+      }
+     ],
+     "rarity": "legendary",
+     "daysAgo": 13.3
+    },
+    {
+     "key": "cactus",
+     "file": "seed_priya_cactus.png",
+     "kind": "thing",
+     "name": "Spike Jr.",
+     "flavor": "The only plant I haven't overwatered. Because I forgot it exists.",
+     "stats": [
+      {
+       "name": "Spikes",
+       "value": 9
+      },
+      {
+       "name": "Thirst",
+       "value": 1
+      },
+      {
+       "name": "Resilience",
+       "value": 10
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 10.9
+    },
+    {
+     "key": "plantshop",
+     "file": "seed_priya_plantshop.png",
+     "kind": "place",
+     "name": "Green Room",
+     "flavor": "Went in for soil. Left with three plants and no soil.",
+     "stats": [
+      {
+       "name": "Greenery",
+       "value": 10
+      },
+      {
+       "name": "Budget",
+       "value": 2
+      },
+      {
+       "name": "Coziness",
+       "value": 9
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 7.6
+    },
+    {
+     "key": "rooftop",
+     "file": "seed_priya_rooftop.png",
+     "kind": "place",
+     "name": "Golden Hour Roof",
+     "flavor": "My building's roof. The landlord doesn't know about the chairs.",
+     "stats": [
+      {
+       "name": "Views",
+       "value": 10
+      },
+      {
+       "name": "Hidden-ness",
+       "value": 8
+      },
+      {
+       "name": "Wind",
+       "value": 6
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 3.9
+    },
+    {
+     "key": "terrarium",
+     "file": "seed_priya_terrarium.png",
+     "kind": "thing",
+     "name": "Tiny Forest",
+     "flavor": "A whole ecosystem and it's less needy than my ex.",
+     "stats": [
+      {
+       "name": "Moss",
+       "value": 9
+      },
+      {
+       "name": "Wonder",
+       "value": 8
+      },
+      {
+       "name": "Upkeep",
+       "value": 2
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 0.9
+    }
+   ]
+  },
+  {
+   "key": "diego",
+   "name": "Diego",
+   "avatar": "seed_diego_avatar.jpg",
+   "daysAgo": 17,
+   "stickers": [
+    {
+     "key": "board",
+     "file": "seed_diego_board.png",
+     "kind": "thing",
+     "name": "Old Faithful",
+     "flavor": "Third deck this year. This one survived the stairs. Mostly.",
+     "stats": [
+      {
+       "name": "Pop",
+       "value": 8
+      },
+      {
+       "name": "Scars",
+       "value": 10
+      },
+      {
+       "name": "Style",
+       "value": 9
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 16.4
+    },
+    {
+     "key": "sneakers",
+     "file": "seed_diego_sneakers.png",
+     "kind": "thing",
+     "name": "Shredded Kicks",
+     "flavor": "Ollie hole in the left shoe = a personality.",
+     "stats": [
+      {
+       "name": "Grip",
+       "value": 7
+      },
+      {
+       "name": "Holes",
+       "value": 10
+      },
+      {
+       "name": "Drip",
+       "value": 8
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 13.9
+    },
+    {
+     "key": "tacotruck",
+     "file": "seed_diego_tacotruck.png",
+     "kind": "place",
+     "name": "Taco Truck Tuesday",
+     "flavor": "The al pastor guy knows my order and my trauma.",
+     "stats": [
+      {
+       "name": "Salsa",
+       "value": 10
+      },
+      {
+       "name": "Hidden-ness",
+       "value": 6
+      },
+      {
+       "name": "Queue",
+       "value": 4
+      }
+     ],
+     "rarity": "holo",
+     "daysAgo": 10.2
+    },
+    {
+     "key": "kickflip",
+     "file": "seed_diego_kickflip.png",
+     "kind": "friend",
+     "name": "Kickflip Diego",
+     "flavor": "Landed it first try. (It was the 40th try.)",
+     "stats": [
+      {
+       "name": "Air",
+       "value": 10
+      },
+      {
+       "name": "Landing",
+       "value": 6
+      },
+      {
+       "name": "Hype",
+       "value": 10
+      }
+     ],
+     "rarity": "legendary",
+     "daysAgo": 6.5
+    },
+    {
+     "key": "bowl",
+     "file": "seed_diego_bowl.png",
+     "kind": "place",
+     "name": "The Bowl",
+     "flavor": "Where my knees go to die.",
+     "stats": [
+      {
+       "name": "Speed",
+       "value": 9
+      },
+      {
+       "name": "Danger",
+       "value": 8
+      },
+      {
+       "name": "Vibes",
+       "value": 10
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 3.2
+    },
+    {
+     "key": "tacos",
+     "file": "seed_diego_tacos.png",
+     "kind": "thing",
+     "name": "Trio Al Pastor",
+     "flavor": "Three tacos, four napkins, zero survivors.",
+     "stats": [
+      {
+       "name": "Spice",
+       "value": 8
+      },
+      {
+       "name": "Drip",
+       "value": 9
+      },
+      {
+       "name": "Value",
+       "value": 10
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 1.2
+    }
+   ]
+  },
+  {
+   "key": "hana",
+   "name": "Hana",
+   "avatar": "seed_hana_avatar.jpg",
+   "daysAgo": 16,
+   "stickers": [
+    {
+     "key": "ramen",
+     "file": "seed_hana_ramen.png",
+     "kind": "thing",
+     "name": "Midnight Ramen",
+     "flavor": "1am, line around the block, absolutely worth it.",
+     "stats": [
+      {
+       "name": "Slurp",
+       "value": 10
+      },
+      {
+       "name": "Broth",
+       "value": 10
+      },
+      {
+       "name": "Regret",
+       "value": 0
+      }
+     ],
+     "rarity": "legendary",
+     "daysAgo": 15.1
+    },
+    {
+     "key": "dumplings",
+     "file": "seed_hana_dumplings.png",
+     "kind": "thing",
+     "name": "Soup Dumplings",
+     "flavor": "Burned my tongue on the first one. Did it again on the second.",
+     "stats": [
+      {
+       "name": "Juice",
+       "value": 10
+      },
+      {
+       "name": "Patience",
+       "value": 1
+      },
+      {
+       "name": "Pleats",
+       "value": 9
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 12.6
+    },
+    {
+     "key": "mochi",
+     "file": "seed_hana_mochi.png",
+     "kind": "thing",
+     "name": "Mochi Trio",
+     "flavor": "The green one is matcha. The pink one is mine. Hands off.",
+     "stats": [
+      {
+       "name": "Chew",
+       "value": 9
+      },
+      {
+       "name": "Cuteness",
+       "value": 10
+      },
+      {
+       "name": "Sugar",
+       "value": 7
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 9.8
+    },
+    {
+     "key": "nightmarket",
+     "file": "seed_hana_nightmarket.png",
+     "kind": "place",
+     "name": "Night Market",
+     "flavor": "Every Friday. We have a strict four-stall minimum.",
+     "stats": [
+      {
+       "name": "Snacks",
+       "value": 10
+      },
+      {
+       "name": "Crowds",
+       "value": 8
+      },
+      {
+       "name": "Lanterns",
+       "value": 9
+      }
+     ],
+     "rarity": "holo",
+     "daysAgo": 6.9
+    },
+    {
+     "key": "matcha",
+     "file": "seed_hana_matcha.png",
+     "kind": "thing",
+     "name": "Matcha Moment",
+     "flavor": "Ordered it for the photo. Stayed for the photo.",
+     "stats": [
+      {
+       "name": "Green",
+       "value": 10
+      },
+      {
+       "name": "Aesthetic",
+       "value": 10
+      },
+      {
+       "name": "Taste",
+       "value": 6
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 4.4
+    },
+    {
+     "key": "noodlepull",
+     "file": "seed_hana_noodlepull.png",
+     "kind": "friend",
+     "name": "Noodle Pull Hana",
+     "flavor": "The noodle pull shot took 14 tries. Food was cold. Art is pain.",
+     "stats": [
+      {
+       "name": "Chopsticks",
+       "value": 10
+      },
+      {
+       "name": "Patience",
+       "value": 3
+      },
+      {
+       "name": "Hunger",
+       "value": 10
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 2.0
+    }
+   ]
+  },
+  {
+   "key": "jordan",
+   "name": "Jordan",
+   "avatar": "seed_jordan_avatar.jpg",
+   "daysAgo": 14,
+   "stickers": [
+    {
+     "key": "vinyl",
+     "file": "seed_jordan_vinyl.png",
+     "kind": "thing",
+     "name": "Crate Find",
+     "flavor": "$4 in the bargain bin. Plays like it's worth $400.",
+     "stats": [
+      {
+       "name": "Crackle",
+       "value": 8
+      },
+      {
+       "name": "Rarity",
+       "value": 9
+      },
+      {
+       "name": "Groove",
+       "value": 10
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 13.4
+    },
+    {
+     "key": "wristbands",
+     "file": "seed_jordan_wristbands.png",
+     "kind": "thing",
+     "name": "Wristband Stack",
+     "flavor": "Haven't cut one off since 2022. Showering is a strategy.",
+     "stats": [
+      {
+       "name": "Memories",
+       "value": 10
+      },
+      {
+       "name": "Hygiene",
+       "value": 3
+      },
+      {
+       "name": "Flex",
+       "value": 9
+      }
+     ],
+     "rarity": "holo",
+     "daysAgo": 11.0
+    },
+    {
+     "key": "headphones",
+     "file": "seed_jordan_headphones.png",
+     "kind": "thing",
+     "name": "Big Cans",
+     "flavor": "Noise cancelling. Also friend cancelling.",
+     "stats": [
+      {
+       "name": "Bass",
+       "value": 10
+      },
+      {
+       "name": "Vibes",
+       "value": 9
+      },
+      {
+       "name": "Battery",
+       "value": 4
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 8.7
+    },
+    {
+     "key": "recordstore",
+     "file": "seed_jordan_recordstore.png",
+     "kind": "place",
+     "name": "The Crates",
+     "flavor": "Lost three hours and $60. Would do it again.",
+     "stats": [
+      {
+       "name": "Digging",
+       "value": 10
+      },
+      {
+       "name": "Dust",
+       "value": 7
+      },
+      {
+       "name": "Coziness",
+       "value": 9
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 5.6
+    },
+    {
+     "key": "concert",
+     "file": "seed_jordan_concert.png",
+     "kind": "place",
+     "name": "Front Row",
+     "flavor": "Lost my voice, found my people.",
+     "stats": [
+      {
+       "name": "Volume",
+       "value": 10
+      },
+      {
+       "name": "Sweat",
+       "value": 9
+      },
+      {
+       "name": "Vibes",
+       "value": 10
+      }
+     ],
+     "rarity": "legendary",
+     "daysAgo": 3.0
+    },
+    {
+     "key": "guitar",
+     "file": "seed_jordan_guitar.png",
+     "kind": "thing",
+     "name": "Campfire Guitar",
+     "flavor": "Knows four chords. Plays them with confidence.",
+     "stats": [
+      {
+       "name": "Chords",
+       "value": 4
+      },
+      {
+       "name": "Confidence",
+       "value": 10
+      },
+      {
+       "name": "Tune",
+       "value": 6
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 0.6
+    }
+   ]
+  },
+  {
+   "key": "zoe",
+   "name": "Zoe",
+   "avatar": "seed_zoe_avatar.jpg",
+   "daysAgo": 12,
+   "stickers": [
+    {
+     "key": "nook",
+     "file": "seed_zoe_nook.png",
+     "kind": "place",
+     "name": "Reading Nook",
+     "flavor": "Secret armchair behind poetry. Do not tell anyone. I mean it.",
+     "stats": [
+      {
+       "name": "Coziness",
+       "value": 10
+      },
+      {
+       "name": "Quiet",
+       "value": 9
+      },
+      {
+       "name": "Hidden-ness",
+       "value": 10
+      }
+     ],
+     "rarity": "holo",
+     "daysAgo": 11.8
+    },
+    {
+     "key": "filmcam",
+     "file": "seed_zoe_filmcam.png",
+     "kind": "thing",
+     "name": "Film Cam Flo",
+     "flavor": "24 shots, 23 of them are my thumb. The 24th is a masterpiece.",
+     "stats": [
+      {
+       "name": "Grain",
+       "value": 9
+      },
+      {
+       "name": "Nostalgia",
+       "value": 10
+      },
+      {
+       "name": "Focus",
+       "value": 2
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 9.1
+    },
+    {
+     "key": "books",
+     "file": "seed_zoe_books.png",
+     "kind": "thing",
+     "name": "TBR Tower",
+     "flavor": "47 unread. Bought 3 more today. This is fine.",
+     "stats": [
+      {
+       "name": "Height",
+       "value": 10
+      },
+      {
+       "name": "Progress",
+       "value": 2
+      },
+      {
+       "name": "Joy",
+       "value": 9
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 7.3
+    },
+    {
+     "key": "jacket",
+     "file": "seed_zoe_jacket.png",
+     "kind": "thing",
+     "name": "$8 Jacket",
+     "flavor": "Thrift find of the century. Smells like someone's grandma, in a good way.",
+     "stats": [
+      {
+       "name": "Drip",
+       "value": 10
+      },
+      {
+       "name": "Price",
+       "value": 1
+      },
+      {
+       "name": "Vintage",
+       "value": 9
+      }
+     ],
+     "rarity": "rare",
+     "daysAgo": 5.0
+    },
+    {
+     "key": "reading",
+     "file": "seed_zoe_reading.png",
+     "kind": "friend",
+     "name": "Chapter Zoe",
+     "flavor": "Me ignoring the group chat for chapter 31.",
+     "stats": [
+      {
+       "name": "Focus",
+       "value": 10
+      },
+      {
+       "name": "Replies",
+       "value": 0
+      },
+      {
+       "name": "Cozy",
+       "value": 10
+      }
+     ],
+     "rarity": "legendary",
+     "daysAgo": 2.6
+    },
+    {
+     "key": "tote",
+     "file": "seed_zoe_tote.png",
+     "kind": "thing",
+     "name": "Market Haul",
+     "flavor": "Went for bread. Came back with flowers and half a baguette.",
+     "stats": [
+      {
+       "name": "Freshness",
+       "value": 9
+      },
+      {
+       "name": "Budget",
+       "value": 5
+      },
+      {
+       "name": "Romance",
+       "value": 10
+      }
+     ],
+     "rarity": "common",
+     "daysAgo": 0.4
+    }
+   ]
+  }
+ ],
+ "book": [
+  {
+   "friend": "maya",
+   "sticker": "croissant",
+   "daysAgo": 15.0
+  },
+  {
+   "friend": "maya",
+   "sticker": "beans",
+   "daysAgo": 1.5
+  },
+  {
+   "friend": "maya",
+   "sticker": "latte",
+   "daysAgo": 17.0
+  },
+  {
+   "friend": "theo",
+   "sticker": "ball",
+   "daysAgo": 10.0
+  },
+  {
+   "friend": "theo",
+   "sticker": "park",
+   "daysAgo": 6.0
+  },
+  {
+   "friend": "priya",
+   "sticker": "cactus",
+   "daysAgo": 9.0
+  },
+  {
+   "friend": "priya",
+   "sticker": "monstera",
+   "daysAgo": 12.0
+  },
+  {
+   "friend": "diego",
+   "sticker": "sneakers",
+   "daysAgo": 11.0
+  },
+  {
+   "friend": "diego",
+   "sticker": "bowl",
+   "daysAgo": 2.5
+  },
+  {
+   "friend": "hana",
+   "sticker": "mochi",
+   "daysAgo": 8.0
+  },
+  {
+   "friend": "hana",
+   "sticker": "matcha",
+   "daysAgo": 3.5
+  },
+  {
+   "friend": "jordan",
+   "sticker": "headphones",
+   "daysAgo": 7.0
+  },
+  {
+   "friend": "jordan",
+   "sticker": "vinyl",
+   "daysAgo": 10.5
+  },
+  {
+   "friend": "zoe",
+   "sticker": "books",
+   "daysAgo": 4.0
+  }
+ ],
+ "packs": [
+  {
+   "friend": "theo",
+   "stickers": [
+    "treats",
+    "raincoat",
+    "biscuit"
+   ],
+   "hoursAgo": 1.5
+  },
+  {
+   "friend": "hana",
+   "stickers": [
+    "noodlepull",
+    "dumplings",
+    "nightmarket"
+   ],
+   "hoursAgo": 5.0
+  },
+  {
+   "friend": "diego",
+   "stickers": [
+    "tacos",
+    "board",
+    "tacotruck"
+   ],
+   "hoursAgo": 20.0
+  },
+  {
+   "friend": "zoe",
+   "stickers": [
+    "tote",
+    "jacket",
+    "filmcam"
+   ],
+   "hoursAgo": 30.0
+  }
+ ]
+}
