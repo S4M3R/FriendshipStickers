@@ -29,6 +29,7 @@ struct StickerDetailView: View {
                     .background(Circle().fill(Theme.pink))
             }
             .accessibilityLabel("Close")
+            .accessibilityIdentifier("detail.close")
             .padding(Theme.Space.l)
         }
         .presentationDragIndicator(.visible)

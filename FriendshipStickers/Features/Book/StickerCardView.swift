@@ -65,6 +65,7 @@ struct StickerCardView: View {
                         .shadow(color: Theme.shadow, radius: 6, y: 4)
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("detail.flip")
             }
         }
         .sensoryFeedback(.selection, trigger: flipTick)
