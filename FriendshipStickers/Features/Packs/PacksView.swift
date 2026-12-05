@@ -87,6 +87,9 @@ struct PacksView: View {
             } label: {
                 Pack3DView(config: .init(fromFriend: pack.fromFriend, count: pack.stickers.count,
                                          cover: pack.coverImage))
+                    // The SceneKit art is baked when the view is made; a new featured pack
+                    // must get a fresh scene, or it keeps showing the previous pack's art.
+                    .id(pack.id)
             }
             .buttonStyle(PackPressStyle())
             .accessibilityIdentifier("packs.carousel.\(pack.fromFriend)")
