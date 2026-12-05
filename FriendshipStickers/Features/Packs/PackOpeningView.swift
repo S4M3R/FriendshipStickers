@@ -154,7 +154,7 @@ struct PackOpeningView: View {
             }
 
             if showSparkles && !reduceMotion {
-                SparkleBurst(burst: sparkleBurst, tint: rarest?.rarity.color ?? Theme.pinkDeep)
+                PackSparkleBurst(burst: sparkleBurst, tint: rarest?.rarity.color ?? Theme.pinkDeep)
                     .offset(cardOffset(rarestIndex))
                     .allowsHitTesting(false)
                     .zIndex(30)
@@ -369,7 +369,7 @@ struct PackOpeningView: View {
 }
 
 /// Radial sparkle burst for the rare reveal.
-private struct SparkleBurst: View {
+private struct PackSparkleBurst: View {
     var burst: Bool
     var tint: Color
 
