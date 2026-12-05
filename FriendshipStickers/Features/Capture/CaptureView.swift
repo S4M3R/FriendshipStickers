@@ -335,7 +335,7 @@ struct CaptureView: View {
               let data = try? await item.loadTransferable(type: Data.self),
               let image = UIImage(data: data) else { return }
         isShooting = true
-        shutterCount += 1
+        shutterCount += 1; SoundFX.play(.shutter) // camera path gets the system shutter sound
         await land(image)
     }
 
