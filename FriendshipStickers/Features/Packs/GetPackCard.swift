@@ -11,18 +11,27 @@ struct GetPackCard: View {
 
     var body: some View {
         Button(action: action) {
-            if credits.canRedeem {
-                content(subtitle: subtitle, enabled: true)
+            if credits.nextCreditDate == nil {
+                content(subtitle: subtitle, enabled: true) // full: no timer to show
             } else {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     let wait = credits.nextCreditDate(at: context.date)
                         .map { PackCredits.countdown(to: $0, from: context.date) } ?? "a bit"
-                    content(subtitle: "Out of credits · next in \(wait)", enabled: credits.balance(at: context.date) > 0)
+                    if credits.balance(at: context.date) > 0 {
+                        content(subtitle: timedSubtitle(wait), enabled: true)
+                    } else {
+                        content(subtitle: "Out of credits · next in \(wait)", enabled: false)
+                    }
                 }
             }
         }
         .buttonStyle(GetPackPressStyle())
         .accessibilityIdentifier(identifier)
+    }
+
+    /// Subtitle while a credit is on its way; drops the long default hint to stay on one line.
+    private func timedSubtitle(_ wait: String) -> String {
+        subtitle == "1 credit · pick who it's from" ? "1 credit · +1 in \(wait)" : "\(subtitle) · +1 in \(wait)"
     }
 
     private func content(subtitle: String, enabled: Bool) -> some View {

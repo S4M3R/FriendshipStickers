@@ -33,11 +33,22 @@ struct CreditsPill: View {
                         .animation(reduceMotion ? .easeOut(duration: 0.2) : Theme.Motion.drop, value: balance)
                 }
             }
-            Text("\(balance)/\(PackCredits.maxCredits)")
-                .font(Theme.Fonts.stat)
-                .foregroundStyle(Theme.pinkInk)
-                .contentTransition(.numericText(value: Double(balance)))
-                .animation(Theme.Motion.press, value: balance)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(balance)/\(PackCredits.maxCredits)")
+                    .font(Theme.Fonts.stat)
+                    .foregroundStyle(Theme.pinkInk)
+                    .contentTransition(.numericText(value: Double(balance)))
+                    .animation(Theme.Motion.press, value: balance)
+                // Compact (header) pill: keep the timer visible as a small second line.
+                if let next, compact {
+                    Text("+1 in \(PackCredits.countdown(to: next, from: date))")
+                        .font(Theme.Fonts.caption)
+                        .foregroundStyle(Theme.inkSecondary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
             if let next, !compact {
                 Text("Next credit in \(PackCredits.countdown(to: next, from: date))")
                     .font(Theme.Fonts.caption)
