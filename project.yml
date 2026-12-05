@@ -31,7 +31,7 @@ targets:
         INFOPLIST_KEY_NSCameraUsageDescription: "Snap friends and places to turn them into stickers."
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Pick a photo to turn into a sticker."
         INFOPLIST_KEY_NSMotionUsageDescription: "Tilt your phone to make holo stickers shimmer."
-        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Find the name of the place you're stickering."
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Tag place stickers with where you made them."
   FriendshipStickersUITests:
     type: bundle.ui-testing
     platform: iOS

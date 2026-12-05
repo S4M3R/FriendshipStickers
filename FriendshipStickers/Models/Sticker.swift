@@ -26,6 +26,11 @@ final class Sticker {
     var creatorID: UUID?
     /// True for a friend's collection original: never shown itself, only dealt as copies.
     var isCatalog: Bool = false
+    /// Where it was made (additive, optional: old rows stay nil).
+    var latitude: Double?
+    var longitude: Double?
+    /// Nearby venue name (MapKit), when one was found.
+    var placeName: String?
 
     init(kind: StickerKind, imageData: Data?, name: String, flavor: String, story: String,
          stats: [StickerStat], rarity: Rarity, createdBy: String = "You",
@@ -59,5 +64,6 @@ final class Sticker {
     var collectibleKey: UUID { sourceID ?? id }
     /// One of the user's own creations (not a copy, not a friend's catalog item).
     var isOwnOriginal: Bool { !isCatalog && sourceID == nil && createdBy == "You" }
+    var hasLocation: Bool { latitude != nil && longitude != nil }
     var uiImage: UIImage? { imageData.flatMap(UIImage.init(data:)) }
 }

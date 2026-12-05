@@ -11,9 +11,17 @@ struct StickerDraft: Sendable {
     var story: String
     var stats: [StickerStat]
     var rarity: Rarity
+    /// Where it was made (nil: no location). `placeName`: nearby venue, when one was found.
+    var latitude: Double? = nil
+    var longitude: Double? = nil
+    var placeName: String? = nil
 
     func makeSticker(createdBy: String = "You") -> Sticker {
-        Sticker(kind: kind, imageData: imageData, name: name, flavor: flavor, story: story,
+        let sticker = Sticker(kind: kind, imageData: imageData, name: name, flavor: flavor, story: story,
                 stats: stats, rarity: rarity, createdBy: createdBy, inBook: true)
+        sticker.latitude = latitude
+        sticker.longitude = longitude
+        sticker.placeName = placeName
+        return sticker
     }
 }

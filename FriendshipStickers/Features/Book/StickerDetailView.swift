@@ -16,6 +16,8 @@ struct StickerDetailView: View {
                     .captionStyle()
                     .foregroundStyle(Theme.inkSecondary)
                 StickerShareBar(sticker: sticker)
+                StickerMapCard(sticker: sticker)
+                    .padding(.horizontal, Theme.Space.xl)
                 AlsoCollectingRow(sticker: sticker)
                 Spacer(minLength: Theme.Space.l)
             }

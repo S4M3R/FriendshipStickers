@@ -18,13 +18,28 @@ final class StickerPipeline {
     /// Hard cap for the whole pipeline (demo safety).
     static let totalBudget: TimeInterval = 25
 
+    /// `location`: coordinate grabbed at the shutter (nil: no location, no venue lore).
     func make(photo: UIImage, kind: StickerKind, story: String, placeName: String = "",
-              style: StickerStyle = .pinkGloss) async -> StickerDraft {
+              style: StickerStyle = .pinkGloss,
+              location: Task<GeoPoint?, Never>? = nil) async -> StickerDraft {
         isRunning = true
         defer { isRunning = false }
         let deadline = Date().addingTimeInterval(Self.totalBudget)
         let story = story.trimmingCharacters(in: .whitespacesAndNewlines)
         let placeName = placeName.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // Speculative, in parallel with everything else: coordinate -> nearest venue -> web lore.
+        // Only used if the text step decides the photo is a place.
+        let geoTask = Task<GeoPoint?, Never> { await location?.value }
+        let venueTask = Task<(Venue, PlaceContext?)?, Never> {
+            guard let point = await geoTask.value,
+                  let venue = await withTimeout(seconds: 4, { await VenueService.nearest(to: point) })
+            else { return nil }
+            let lore = await withTimeout(seconds: ContextDevService.timeout) {
+                await ContextDevService.lookup(place: venue.query)
+            }
+            return (venue, lore)
+        }
 
         stage = "Lifting the subject"
         let cut = await CutoutService.cutout(photo)
@@ -52,7 +67,29 @@ final class StickerPipeline {
         async let textTask: StickerText = Self.cardText(kind: kind, story: story, placeName: placeName,
                                                        photoJPEG: visionJPEG, budget: remoteBudget)
 
-        let text = await textTask
+        var text = await textTask
+        var venueName: String?
+        // Place photo + a venue nearby: rewrite the card with the venue's name and web lore.
+        if kind == .thing, text.kind == .place, deadline.timeIntervalSinceNow > 7 {
+            let found = await withTimeout(seconds: max(0, deadline.timeIntervalSinceNow - 7)) { await venueTask.value }
+            if let hit = found ?? nil {
+                let (venue, lore) = hit
+                venueName = venue.name
+                stage = "Digging up lore on \(venue.name)"
+                let left = deadline.timeIntervalSinceNow - 2
+                if left > 3, var placeText = await withTimeout(seconds: min(OpenAIService.timeout, left), {
+                    await OpenAIService.writeCard(kind: .place, story: story, placeName: venue.name,
+                                                  placeContext: lore, photoJPEG: visionJPEG)
+                }) {
+                    placeText.kind = .place
+                    Self.applyRarity(&placeText, resolved: .place, story: story)
+                    text = placeText
+                }
+            }
+        } else if kind == .place, !placeName.isEmpty {
+            venueName = placeName
+        }
+        venueTask.cancel()
         stage = "Writing the card"
         let styled = await styledTask
 
@@ -64,11 +101,15 @@ final class StickerPipeline {
         let finalKind = kind == .thing ? (text.kind ?? .thing) : kind
         let storyField: String
         switch kind {
-        case .friend, .thing: storyField = story
+        case .friend: storyField = story
+        case .thing: storyField = (finalKind == .place && story.isEmpty) ? (venueName ?? "") : story
         case .place: storyField = story.isEmpty ? placeName : "\(placeName): \(story)"
         }
+        let point = await geoTask.value
         return StickerDraft(kind: finalKind, imageData: imageData, name: text.name, flavor: text.flavor,
-                            story: storyField, stats: text.stats, rarity: text.rarity)
+                            story: storyField, stats: text.stats, rarity: text.rarity,
+                            latitude: point?.latitude, longitude: point?.longitude,
+                            placeName: venueName)
     }
 
     /// Image-only pass (no card text, no model): cutout + white die-cut border + the chosen style,
@@ -156,6 +197,11 @@ final class StickerPipeline {
         } ?? FallbackTextGenerator.make(kind: kind, story: story, placeName: placeName, placeContext: lore)
 
         let resolved = kind == .thing ? (text.kind ?? .thing) : kind
+        applyRarity(&text, resolved: resolved, story: story)
+        return text
+    }
+
+    nonisolated private static func applyRarity(_ text: inout StickerText, resolved: StickerKind, story: String) {
         switch resolved {
         case .friend, .thing:
             // Spec: friend/thing rarity is random, weighted by the story (flat weights when there's none).
@@ -166,6 +212,5 @@ final class StickerPipeline {
                 text.rarity = FallbackTextGenerator.placeRarity(hiddenness: hidden)
             }
         }
-        return text
     }
 }

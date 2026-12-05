@@ -79,6 +79,7 @@
 		47A638EE4F0AA42422FC8ED5 /* People.swift in Sources */ = {isa = PBXBuildFile; fileRef = D679FA16A0915BCABAB7078D /* People.swift */; };
 		49B601F5022BE0EA4CF7E626 /* VP8LBitWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DACC0CCDCD67775EE4443A20 /* VP8LBitWriter.swift */; };
 		49F21ED1C7A684F1C5F26F7A /* sponsor_lingcode.png in Resources */ = {isa = PBXBuildFile; fileRef = F2C0E382D514BDA151CEB251 /* sponsor_lingcode.png */; };
+		4A97EF636613AC05320C5386 /* VenueService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F36058FC6FAAE10446919A6 /* VenueService.swift */; };
 		4BB68195BABC6D278ED14E40 /* lore_trusted_keys.png in Resources */ = {isa = PBXBuildFile; fileRef = E2B7870706FD283DCCC8BCDA /* lore_trusted_keys.png */; };
 		4BDBAC03EC1AD5D5DD812AD9 /* seed_zoe_filmcam.png in Resources */ = {isa = PBXBuildFile; fileRef = 099A97898E170C6163C8A0CF /* seed_zoe_filmcam.png */; };
 		4C4DE5DF0C8C978988D6F1C1 /* seed_jordan_vinyl.png in Resources */ = {isa = PBXBuildFile; fileRef = 8AC8D6EA2C1515CF67AF8CDE /* seed_jordan_vinyl.png */; };
@@ -219,6 +220,7 @@
 		DE72DFFC5E4FDFF7238C1122 /* BookPressStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAAC48AF195254129F0C1E71 /* BookPressStyle.swift */; };
 		DE89BB2775315DC1FD982F68 /* PackWrapperView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4457B7793CE877C020F5265 /* PackWrapperView.swift */; };
 		E0FBC831BAD738FDC59EA8E1 /* Friend.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE11FD36A220322281CB2236 /* Friend.swift */; };
+		E1A70A41292B789EE36DF2D6 /* StickerMapCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC233EC8D8C45D28F4ED0DA /* StickerMapCard.swift */; };
 		E1C465707E0B1150565965C8 /* StatBarsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91250B3D19CE91A819475A98 /* StatBarsView.swift */; };
 		E33CCFB29192B87CAF711F88 /* lore_trusted_compass.png in Resources */ = {isa = PBXBuildFile; fileRef = CAC114B38FA6B4394989BADD /* lore_trusted_compass.png */; };
 		E421A008FB0638AE61291559 /* HolderRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D29B0A5ED46B6D76C29BED8C /* HolderRow.swift */; };
@@ -249,6 +251,7 @@
 		FB43C7EFD34A1D96C988D0C5 /* lore_boat_sandbox.png in Resources */ = {isa = PBXBuildFile; fileRef = C6C1F18551D9FC2B842E0F6D /* lore_boat_sandbox.png */; };
 		FB6E1FB9CC3B070205574861 /* seed_hana_matcha.png in Resources */ = {isa = PBXBuildFile; fileRef = 5CC070CA30ACE225DD8A660C /* seed_hana_matcha.png */; };
 		FC165980FC6E6AA1CADF3722 /* lore_trusted_tokens.png in Resources */ = {isa = PBXBuildFile; fileRef = 21D911BC0E9248B0F2B4CBBB /* lore_trusted_tokens.png */; };
+		FD7171090A27C17C848B66E3 /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A4C8FF1A4A8B087994B106 /* LocationService.swift */; };
 		FE1EC30679445E6F0936E2FF /* lore_boat_lighthouse.png in Resources */ = {isa = PBXBuildFile; fileRef = 022C0C19E6D0244FCD47CCD4 /* lore_boat_lighthouse.png */; };
 		FEA8113182B0DA008B99CA65 /* lore_contextdev_purse.png in Resources */ = {isa = PBXBuildFile; fileRef = 14B62FEF5871D9C087530C57 /* lore_contextdev_purse.png */; };
 		FFE50F28EA9E7CA5F0B8F998 /* seed_hana_avatar.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 6E6C98F09A8673AD1FD7B025 /* seed_hana_avatar.jpg */; };
@@ -271,6 +274,7 @@
 		036A8AEB388893D4829CB8BD /* lore_lingcode_trio.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = lore_lingcode_trio.png; sourceTree = "<group>"; };
 		044280261EACDAE1F98BA3E6 /* SeedData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeedData.swift; sourceTree = "<group>"; };
 		04898702194661B3C5753D23 /* lore_lingcode_braces.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = lore_lingcode_braces.png; sourceTree = "<group>"; };
+		05A4C8FF1A4A8B087994B106 /* LocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationService.swift; sourceTree = "<group>"; };
 		08040C6CE63280FABD37EBB8 /* ProcessingDots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessingDots.swift; sourceTree = "<group>"; };
 		099A97898E170C6163C8A0CF /* seed_zoe_filmcam.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = seed_zoe_filmcam.png; sourceTree = "<group>"; };
 		0A613D0B61436EFA6E457E04 /* lore_openai_delve.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = lore_openai_delve.png; sourceTree = "<group>"; };
@@ -318,6 +322,7 @@
 		2C111D69D5CF48A2B17D42D8 /* seed_theo_leash.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = seed_theo_leash.png; sourceTree = "<group>"; };
 		2DA271470ACB808B65931F23 /* PackArtCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackArtCache.swift; sourceTree = "<group>"; };
 		2F0D772C3B0D1C704FB47D47 /* seed_theo_ball.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = seed_theo_ball.png; sourceTree = "<group>"; };
+		2F36058FC6FAAE10446919A6 /* VenueService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VenueService.swift; sourceTree = "<group>"; };
 		2F869A7C94FA1B0646A663AF /* OpenAIImageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenAIImageService.swift; sourceTree = "<group>"; };
 		30E05A6D3FDDF98098B221A1 /* CollectionProgressBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionProgressBar.swift; sourceTree = "<group>"; };
 		320EE639262157AF2C459D0E /* TradeOffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TradeOffer.swift; sourceTree = "<group>"; };
@@ -478,6 +483,7 @@
 		DBB444B9F6A9351B898DB9C0 /* lore_openai_hello.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = lore_openai_hello.png; sourceTree = "<group>"; };
 		DDF3E30BD298BA3EBA164A7B /* HoloShimmer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoloShimmer.swift; sourceTree = "<group>"; };
 		DE11FD36A220322281CB2236 /* Friend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Friend.swift; sourceTree = "<group>"; };
+		DEC233EC8D8C45D28F4ED0DA /* StickerMapCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickerMapCard.swift; sourceTree = "<group>"; };
 		E048DF8FAA0A41E0FE8EC7F9 /* PackCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackCardView.swift; sourceTree = "<group>"; };
 		E090D33FD16137649871F244 /* PaletteQuantizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaletteQuantizer.swift; sourceTree = "<group>"; };
 		E1FF281D030E08A08B6B4EB7 /* lore_boat_fork.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = lore_boat_fork.png; sourceTree = "<group>"; };
@@ -513,7 +519,7 @@
 		FE6444EB32FBB971C0AA38B6 /* Pack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pack.swift; sourceTree = "<group>"; };
 		FF1D3C9E98C9A62BB36B3162 /* BookCover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookCover.swift; sourceTree = "<group>"; };
 		FF5FC28ABB0C3050DCEA268B /* lore_contextdev_spider.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = lore_contextdev_spider.png; sourceTree = "<group>"; };
-		"TEMP_8BF139CF-DA5E-443E-984F-FB4D03F0931B" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		"TEMP_7C1F7906-0DF1-40BD-B942-5D62FC90546A" /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -572,6 +578,7 @@
 				A660404C11466A257DBA535C /* LockedSlotCell.swift */,
 				72CB809E4FEA8002BB5BFB12 /* StickerCardView.swift */,
 				55484BB8BE26B2F46335EFF9 /* StickerDetailView.swift */,
+				DEC233EC8D8C45D28F4ED0DA /* StickerMapCard.swift */,
 			);
 			path = Book;
 			sourceTree = "<group>";
@@ -620,6 +627,7 @@
 				AE6530DDE62A0E0C5E46A3B7 /* CutoutService.swift */,
 				A63DFE324C2FE1B6A3DDF07C /* FallbackTextGenerator.swift */,
 				4F4D6AFC3980BB31F2D5AFFA /* FriendInventory.swift */,
+				05A4C8FF1A4A8B087994B106 /* LocationService.swift */,
 				2F869A7C94FA1B0646A663AF /* OpenAIImageService.swift */,
 				A84D148F4D880F0A2524969A /* OpenAIService.swift */,
 				63120372B1CEA764C92D04D4 /* PackCredits.swift */,
@@ -633,6 +641,7 @@
 				6613278F715990798551FF99 /* StickerPipeline.swift */,
 				9B06878AC3EF17C47D3941C9 /* StickerStyle.swift */,
 				9674467BBF233C47E38E5FD3 /* StickerText.swift */,
+				2F36058FC6FAAE10446919A6 /* VenueService.swift */,
 				D4FE162AAFFBC09FFF616541 /* Export */,
 			);
 			path = Services;
@@ -923,12 +932,12 @@
 			path = Trade;
 			sourceTree = "<group>";
 		};
-		"TEMP_CB10E8E5-682F-47AE-AD15-57ADF2EE3C93" /* FriendshipStickers */ = {
+		"TEMP_548311AD-8884-48A6-B6D0-F9C9CE2BD2AF" /* t3-1a96fd19-40592516d44eed02 */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_8BF139CF-DA5E-443E-984F-FB4D03F0931B" /* Config.xcconfig */,
+				"TEMP_7C1F7906-0DF1-40BD-B942-5D62FC90546A" /* Config.xcconfig */,
 			);
-			path = FriendshipStickers;
+			path = "t3-1a96fd19-40592516d44eed02";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1197,6 +1206,7 @@
 				BAF9968BB8A9091A4E266DFE /* HolderAvatarStack.swift in Sources */,
 				E421A008FB0638AE61291559 /* HolderRow.swift in Sources */,
 				E49DB97934277C8E113A92DF /* HoloShimmer.swift in Sources */,
+				FD7171090A27C17C848B66E3 /* LocationService.swift in Sources */,
 				DE01ECB59F6F642D34150B2B /* LockedSlotCell.swift in Sources */,
 				E777D42DDFEDA41237797893 /* MiniPackView.swift in Sources */,
 				080D7917347CA230C8BD6A7E /* MotionManager.swift in Sources */,
@@ -1251,6 +1261,7 @@
 				68F98598F9FDAF8D371D4FBE /* StickerDraft.swift in Sources */,
 				78416D8761AC0ED0E2D8817C /* StickerImageCache.swift in Sources */,
 				F83D5359F9093AA00E13EBB9 /* StickerKind.swift in Sources */,
+				E1A70A41292B789EE36DF2D6 /* StickerMapCard.swift in Sources */,
 				D246383014179EF13D003951 /* StickerPipeline.swift in Sources */,
 				12E938D3EF31283AD0CD2C06 /* StickerRaster.swift in Sources */,
 				F951ED0829BD15C5C75F5C86 /* StickerShareBar.swift in Sources */,
@@ -1265,6 +1276,7 @@
 				ABE08ED22EC1D61A663B24B6 /* TradeOffer.swift in Sources */,
 				26862246ACAD8E69A782306D /* TradeView.swift in Sources */,
 				49B601F5022BE0EA4CF7E626 /* VP8LBitWriter.swift in Sources */,
+				4A97EF636613AC05320C5386 /* VenueService.swift in Sources */,
 				BA1941038408659705CA98F7 /* WebPEncoder.swift in Sources */,
 				3419EA4D9115E8B0F99F7123 /* WhatsAppStickerExporter.swift in Sources */,
 			);
@@ -1320,7 +1332,7 @@
 				INFOPLIST_FILE = FriendshipStickers/Resources/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Sticky Pals";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Snap friends and places to turn them into stickers.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Find the name of the place you're stickering.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Tag place stickers with where you made them.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Tilt your phone to make holo stickers shimmer.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Pick a photo to turn into a sticker.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1349,7 +1361,7 @@
 				INFOPLIST_FILE = FriendshipStickers/Resources/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Sticky Pals";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Snap friends and places to turn them into stickers.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Find the name of the place you're stickering.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Tag place stickers with where you made them.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Tilt your phone to make holo stickers shimmer.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Pick a photo to turn into a sticker.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1368,7 +1380,7 @@
 		};
 		82A14E94B8809F9E45BB2F4D /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_8BF139CF-DA5E-443E-984F-FB4D03F0931B" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_7C1F7906-0DF1-40BD-B942-5D62FC90546A" /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -1444,7 +1456,7 @@
 		};
 		C08EA97C1C7AD5659604C0D1 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_8BF139CF-DA5E-443E-984F-FB4D03F0931B" /* Config.xcconfig */;
+			baseConfigurationReference = "TEMP_7C1F7906-0DF1-40BD-B942-5D62FC90546A" /* Config.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;

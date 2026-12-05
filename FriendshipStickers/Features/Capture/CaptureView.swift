@@ -81,6 +81,7 @@ struct CaptureView: View {
         .fontDesign(.rounded)
         .onAppear {
             isVisible = true
+            LocationService.shared.prepare()
             if phase == .camera { Task { await camera.start() } }
         }
         .onDisappear {
@@ -334,15 +335,18 @@ struct CaptureView: View {
         shutterCount += 1
         withAnimation(Theme.Motion.press) { shutterPressed = true }
         withAnimation(.easeOut(duration: 0.08)) { flash = reduceMotion ? 0.5 : 1 }
+        // Where the shutter fired (nil if denied/slow); resolved alongside the pipeline.
+        let location = Task<GeoPoint?, Never> { await LocationService.shared.current() }
         Task {
             let image = await camera.capture()
             withAnimation(Theme.Motion.press) { shutterPressed = false }
             withAnimation(.easeOut(duration: 0.35)) { flash = 0 }
             guard let image else {
+                location.cancel()
                 isShooting = false
                 return
             }
-            await land(image)
+            await land(image, location: location)
         }
     }
 
@@ -358,9 +362,9 @@ struct CaptureView: View {
 
     /// Frozen photo full screen -> shrinks into a tilted sticker card -> drops into processing.
     /// Starts the pipeline right away; the animation runs alongside it (~0.8s).
-    private func land(_ image: UIImage) async {
+    private func land(_ image: UIImage, location: Task<GeoPoint?, Never>? = nil) async {
         // Pipeline gets the full-res photo; it does all of its heavy work off the main actor.
-        Task { await makeSticker(from: image) }
+        Task { await makeSticker(from: image, location: location) }
 
         // The flying/floating card only needs a screen-sized, pre-decoded copy. Drawing the
         // 2048px photo (or a lazily decoded 12-48MP library image) inside the per-frame 3D card
@@ -407,8 +411,8 @@ struct CaptureView: View {
         }
     }
 
-    private func makeSticker(from photo: UIImage) async {
-        let draft = await pipeline.make(photo: photo, kind: .thing, story: "", style: style)
+    private func makeSticker(from photo: UIImage, location: Task<GeoPoint?, Never>?) async {
+        let draft = await pipeline.make(photo: photo, kind: .thing, story: "", style: style, location: location)
         let sticker = draft.makeSticker(createdBy: "You")
         sticker.inBook = false  // sealed: it only reaches the Book when its pack is opened
         modelContext.insert(sticker)

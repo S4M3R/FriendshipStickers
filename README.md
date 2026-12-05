@@ -53,7 +53,7 @@ friends are fictional.
 | Cutout | Vision `VNGenerateForegroundInstanceMaskRequest` on-device subject lift, Core Image die-cut border |
 | Styling | OpenAI GPT Image edits (transparent output), Runware Nano Banana 2 Lite fallback, local Core Image pink tint offline |
 | Card text | OpenAI chat with a small image of the photo → JSON `{name, flavor, stats, rarity, kind}` |
-| Places / brands | Context.dev search and brand API |
+| Places / brands | Place stickers: location at the shutter → nearest venue (MapKit points of interest) → Context.dev web search lore fed into the card text; sponsor brands via Context.dev's brand API |
 | 3D packs | SceneKit with a procedural pillow mesh, hand-rip tear, studio lighting |
 | Motion | springs, `rotation3DEffect`, CoreMotion holo tilt, Canvas confetti, synthesized sound effects, haptics |
 | Sharing | pasteboard / share sheet, WhatsApp sticker-pack import with a pure-Swift WebP encoder |
