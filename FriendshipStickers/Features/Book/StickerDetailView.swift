@@ -15,6 +15,7 @@ struct StickerDetailView: View {
                 Text("Tap the card to flip · drag to tilt")
                     .captionStyle()
                     .foregroundStyle(Theme.inkSecondary)
+                StickerShareBar(sticker: sticker)
                 Spacer(minLength: Theme.Space.l)
             }
             .frame(maxWidth: .infinity)
