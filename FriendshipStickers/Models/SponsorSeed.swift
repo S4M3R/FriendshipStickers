@@ -14,7 +14,7 @@ import UIKit
 /// "Draki Pink Sponsors" collection) and reseeds, leaving the friends' data alone.
 /// Idempotent: also reseeds whenever any sponsor collection is missing (e.g. after "Reset demo data").
 enum SponsorSeed {
-    static let version = 3
+    static let version = 4
     private static let versionKey = "sponsorSeedVersion"
     private static let legacyName = "Draki Pink Sponsors"
 
@@ -30,7 +30,7 @@ enum SponsorSeed {
         let name: String
         let logo: String
         let items: [Item]
-        /// Files dealt into the sealed welcome pack (3).
+        /// Files dealt into the sealed welcome pack (5: the logo sticker + 4 others).
         let pack: [String]
     }
 
@@ -60,7 +60,16 @@ enum SponsorSeed {
             Item(file: "lore_openai_shipmas", name: "Shipmas Stack",
                  flavor: "Twelve days, twelve launches, one very tired dev team. We're so back.",
                  stats: [("Shipping", 10), ("Festivity", 9), ("Sleep", 2)], rarity: .common),
-        ], pack: ["sponsor_openai", "lore_openai_strawberry", "lore_openai_delve"]),
+            Item(file: "lore_openai_hello", name: "Hello, Hundred Million",
+                 flavor: "Launched as a \"research preview\" in late 2022. A hundred million people said hi within two months.",
+                 stats: [("Reach", 10), ("Chattiness", 10), ("Calm", 3)], rarity: .common),
+            Item(file: "lore_openai_avocado", name: "Avocado Armchair",
+                 flavor: "The original DALL·E's party trick: an armchair in the shape of an avocado. Iconic furniture.",
+                 stats: [("Comfort", 8), ("Creativity", 10), ("Ripeness", 9)], rarity: .rare),
+            Item(file: "lore_openai_gpu", name: "Melting GPU",
+                 flavor: "When everyone made cartoon portraits at once, the GPUs started melting. Please, they need a nap.",
+                 stats: [("Heat", 10), ("Demand", 10), ("Rest", 1)], rarity: .common),
+        ], pack: ["sponsor_openai", "lore_openai_strawberry", "lore_openai_delve", "lore_openai_avocado", "lore_openai_gpu"]),
 
         Sponsor(name: "Runware", logo: "sponsor_runware", items: [
             Item(file: "sponsor_runware", name: "Runware Pixel Rocket",
@@ -81,7 +90,16 @@ enum SponsorSeed {
             Item(file: "lore_runware_piggy", name: "Thrifty Piggy",
                  flavor: "Up to 90% below market rates. This piggy paints more and spends less.",
                  stats: [("Savings", 10), ("Art", 7), ("Oink", 8)], rarity: .common),
-        ], pack: ["sponsor_runware", "lore_runware_sonic", "lore_runware_piggy"]),
+            Item(file: "lore_runware_brush", name: "Glow-Up Brush",
+                 flavor: "In this very app it repaints your photo into a glossy pink sticker, image to image.",
+                 stats: [("Style", 10), ("Speed", 9), ("Pinkness", 10)], rarity: .rare),
+            Item(file: "lore_runware_video", name: "Frame Factory",
+                 flavor: "Not just stills: video models ride the same fast lane.",
+                 stats: [("Frames", 9), ("Motion", 10), ("Popcorn", 7)], rarity: .common),
+            Item(file: "lore_runware_lora", name: "LoRA Snap-In",
+                 flavor: "Click in a LoRA or a ControlNet and the model learns a new trick on the spot.",
+                 stats: [("Tricks", 10), ("Fit", 9), ("Flex", 8)], rarity: .common),
+        ], pack: ["sponsor_runware", "lore_runware_sonic", "lore_runware_piggy", "lore_runware_brush", "lore_runware_video"]),
 
         Sponsor(name: "Context.dev", logo: "sponsor_contextdev", items: [
             Item(file: "sponsor_contextdev", name: "Context.dev Know-It-All",
@@ -96,7 +114,22 @@ enum SponsorSeed {
             Item(file: "lore_contextdev_fetch", name: "Logo Fetcher",
                  flavor: "Throw it a domain, it brings back the logo, colors and fonts. Good API. Very good API.",
                  stats: [("Fetch", 10), ("Loyalty", 10), ("Fonts", 8)], rarity: .common),
-        ], pack: ["sponsor_contextdev", "lore_contextdev_butterfly", "lore_contextdev_fetch"]),
+            Item(file: "lore_contextdev_spider", name: "Sitemap Spider",
+                 flavor: "Hand it a sitemap and it crawls the whole site, page by page. Friendliest spider on the web.",
+                 stats: [("Crawl", 10), ("Legs", 8), ("Manners", 10)], rarity: .rare),
+            Item(file: "lore_contextdev_palette", name: "Brand Palette",
+                 flavor: "Logos, colors, fonts and socials, all pulled from nothing but a domain name.",
+                 stats: [("Colors", 10), ("Fonts", 8), ("Taste", 9)], rarity: .common),
+            Item(file: "lore_contextdev_receipt", name: "Receipt Decoder",
+                 flavor: "Turns cryptic card statement squiggles into the actual store you bought from.",
+                 stats: [("Decoding", 10), ("Clarity", 9), ("Mystery", 2)], rarity: .rare),
+            Item(file: "lore_contextdev_purse", name: "Credit Purse",
+                 flavor: "Scrape a page, spend one credit. A very honest little purse.",
+                 stats: [("Thrift", 9), ("Honesty", 10), ("Jingle", 8)], rarity: .common),
+            Item(file: "lore_contextdev_robot", name: "Agent Snack Time",
+                 flavor: "Real-time web data, served structured, straight to hungry AI agents.",
+                 stats: [("Freshness", 10), ("Appetite", 9), ("Structure", 10)], rarity: .common),
+        ], pack: ["sponsor_contextdev", "lore_contextdev_butterfly", "lore_contextdev_fetch", "lore_contextdev_spider", "lore_contextdev_palette"]),
 
         Sponsor(name: "LingCode", logo: "sponsor_lingcode", items: [
             Item(file: "sponsor_lingcode", name: "LingCode Curly Crew",
@@ -111,7 +144,22 @@ enum SponsorSeed {
             Item(file: "lore_lingcode_napkin", name: "Napkin to App",
                  flavor: "From a doodle on a napkin to Apple, Android and web: build, run, debug, ship.",
                  stats: [("Idea", 9), ("Platforms", 10), ("Doodles", 8)], rarity: .common),
-        ], pack: ["sponsor_lingcode", "lore_lingcode_braces", "lore_lingcode_napkin"]),
+            Item(file: "lore_lingcode_screens", name: "Every Screen Squad",
+                 flavor: "One native Mac IDE for Apple, Android and web. Every screen gets an invite.",
+                 stats: [("Platforms", 10), ("Teamwork", 10), ("Native", 10)], rarity: .legendary),
+            Item(file: "lore_lingcode_trio", name: "CLI Trio",
+                 flavor: "Claude Code, Codex and Gemini CLI, all built in and taking turns at the keyboard.",
+                 stats: [("Choice", 10), ("Harmony", 8), ("Typing", 9)], rarity: .rare),
+            Item(file: "lore_lingcode_ladybug", name: "Debug Ladybug",
+                 flavor: "Build, run, debug: the only bug that's welcome here.",
+                 stats: [("Fixes", 9), ("Spots", 10), ("Cuteness", 10)], rarity: .common),
+            Item(file: "lore_lingcode_guard", name: "Edit Guardian",
+                 flavor: "Guarded edits, so an overeager agent can't wreck your project.",
+                 stats: [("Defense", 10), ("Calm", 9), ("Undo", 8)], rarity: .common),
+            Item(file: "lore_lingcode_sim", name: "Sim Buddy",
+                 flavor: "Hit run, a simulator pops up, and your app takes its first steps.",
+                 stats: [("Launch", 9), ("Wobble", 4), ("Joy", 10)], rarity: .common),
+        ], pack: ["sponsor_lingcode", "lore_lingcode_braces", "lore_lingcode_napkin", "lore_lingcode_screens", "lore_lingcode_ladybug"]),
 
         Sponsor(name: "Boat", logo: "sponsor_boat", items: [
             Item(file: "sponsor_boat", name: "Boat Sandbox Sailor",
@@ -126,7 +174,22 @@ enum SponsorSeed {
             Item(file: "lore_boat_anchor", name: "Sleepy Anchor",
                  flavor: "Per-second billing, and a stopped sandbox costs nothing. Drop anchor and nap freely.",
                  stats: [("Naps", 10), ("Thrift", 9), ("Weight", 7)], rarity: .common),
-        ], pack: ["sponsor_boat", "lore_boat_sandbox", "lore_boat_anchor"]),
+            Item(file: "lore_boat_fork", name: "Fork Fleet",
+                 flavor: "`boat fork` clones a whole sandbox from a disk snapshot. Instant twin boats.",
+                 stats: [("Clones", 10), ("Speed", 10), ("Twinning", 10)], rarity: .legendary),
+            Item(file: "lore_boat_porthole", name: "60fps Porthole",
+                 flavor: "Every sandbox streams a virtual desktop at 60 fps. Watch your agent work.",
+                 stats: [("Frames", 10), ("View", 9), ("Smoothness", 10)], rarity: .rare),
+            Item(file: "lore_boat_lighthouse", name: "Host Lighthouse",
+                 flavor: "`boat host` beams any port out to a public HTTPS URL.",
+                 stats: [("Reach", 9), ("Glow", 10), ("Security", 8)], rarity: .common),
+            Item(file: "lore_boat_bottle", name: "Message in a Bottle",
+                 flavor: "`boat events` fishes out your agent's messages and tool calls.",
+                 stats: [("Messages", 10), ("Drift", 6), ("Cork", 8)], rarity: .common),
+            Item(file: "lore_boat_captain", name: "Captain Agent",
+                 flavor: "Claude Code, Codex, OpenCode: whoever's at the wheel, Boat gives them a ship.",
+                 stats: [("Steering", 9), ("Bravery", 10), ("Hats", 10)], rarity: .common),
+        ], pack: ["sponsor_boat", "lore_boat_sandbox", "lore_boat_anchor", "lore_boat_fork", "lore_boat_lighthouse"]),
 
         Sponsor(name: "TrustedRouter", logo: "sponsor_trustedrouter", items: [
             Item(file: "sponsor_trustedrouter", name: "TrustedRouter Pathfinder",
@@ -141,7 +204,22 @@ enum SponsorSeed {
             Item(file: "lore_trusted_torch", name: "Prometheus Torch",
                  flavor: "NYTE's fusion presets blend several models into one flame. Prometheus brought the fire.",
                  stats: [("Fusion", 9), ("Warmth", 8), ("Brightness", 10)], rarity: .common),
-        ], pack: ["sponsor_trustedrouter", "lore_trusted_shield", "lore_trusted_torch"]),
+            Item(file: "lore_trusted_council", name: "Council of Six",
+                 flavor: "Prometheus 4.0 asks six open-weight models, then fuses their answers into one.",
+                 stats: [("Wisdom", 10), ("Fusion", 10), ("Debate", 9)], rarity: .legendary),
+            Item(file: "lore_trusted_compass", name: "Six-Hundred Paths",
+                 flavor: "One API, 600+ models from 80-plus providers. The compass always finds a route.",
+                 stats: [("Routes", 10), ("Choice", 10), ("Lost", 0)], rarity: .rare),
+            Item(file: "lore_trusted_chest", name: "Open Router Box",
+                 flavor: "The routing code is open source. Peek inside: nothing up its sleeve.",
+                 stats: [("Openness", 10), ("Gears", 9), ("Secrets", 0)], rarity: .common),
+            Item(file: "lore_trusted_tokens", name: "Token Waterfall",
+                 flavor: "Billions of tokens a day by their count, flowing and still sealed.",
+                 stats: [("Flow", 10), ("Seal", 10), ("Splash", 7)], rarity: .common),
+            Item(file: "lore_trusted_keys", name: "Twin Keys",
+                 flavor: "NYTE and TrustedRouter share keys and balances. Same preset, two prefixes.",
+                 stats: [("Sharing", 10), ("Twinning", 9), ("Jingle", 8)], rarity: .common),
+        ], pack: ["sponsor_trustedrouter", "lore_trusted_shield", "lore_trusted_torch", "lore_trusted_council", "lore_trusted_compass"]),
     ]
 
     static func seedIfNeeded(_ context: ModelContext) {
@@ -195,7 +273,7 @@ enum SponsorSeed {
                 catalog[item.file] = s
             }
 
-            let copies = sponsor.items.map(\.file).compactMap { catalog[$0] }.map { s in // whole collection
+            let copies = sponsor.pack.compactMap { catalog[$0] }.map { s in
                 let c = Sticker(kind: s.kind, imageData: s.imageData, name: s.name, flavor: s.flavor, story: s.story,
                                 stats: s.stats, rarity: s.rarity, createdBy: name, inBook: false)
                 c.sourceID = s.id

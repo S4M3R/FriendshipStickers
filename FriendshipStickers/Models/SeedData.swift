@@ -6,7 +6,7 @@ import UIKit
 /// Bumping `version` wipes old data (keeping the user's own profile) and reseeds once.
 /// Falls back to the old emoji roster if the bundled manifest is missing.
 enum SeedData {
-    static let version = 3
+    static let version = 4
     private static let versionKey = "seedVersion"
 
     static func seedIfNeeded(_ context: ModelContext) {
