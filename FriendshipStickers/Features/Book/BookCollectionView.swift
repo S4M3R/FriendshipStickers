@@ -36,7 +36,6 @@ struct BookCollectionView: View {
             }
         }
         .background(Theme.background.ignoresSafeArea())
-        .navigationTitle(section?.title ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .overlay(alignment: .bottom) {
             if let hint {
