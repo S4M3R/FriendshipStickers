@@ -3,5 +3,6 @@ Secrets.xcconfig
 xcuserdata/
 DerivedData/
 build/
-FriendshipStickers.xcodeproj/
 *.xcworkspace
+FriendshipStickers.xcodeproj/project.xcworkspace/xcuserdata/
+FriendshipStickers.xcodeproj/xcuserdata/
