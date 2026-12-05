@@ -51,9 +51,9 @@ final class FriendInventory {
     }
 
     func reload(_ context: ModelContext) {
-        let sponsor = SponsorSeed.friendName
+        let sponsors = SponsorSeed.sponsorNames
         let friends = ((try? context.fetch(FetchDescriptor<Friend>())) ?? [])
-            .filter { !$0.isMe && $0.name != sponsor }
+            .filter { !$0.isMe && !sponsors.contains($0.name) }
             .sorted { $0.id.uuidString < $1.id.uuidString }
         let catalog = (try? context.fetch(FetchDescriptor<Sticker>(predicate: #Predicate { $0.isCatalog }))) ?? []
         people = friends.map { Person(id: $0.id, name: $0.name, image: $0.avatarImage) }
