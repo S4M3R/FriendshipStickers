@@ -1,10 +1,12 @@
 import SwiftUI
 import SwiftData
 
-/// Packs tab root: carousel of unopened friend packs, empty state with a demo
-/// "Get a new pack" button, and the user's own packs.
+/// Packs tab root: themed header with credits, one featured live 3D pack (first sponsor pack),
+/// then "Sponsor packs" and "From friends" rows of static tiles, the get-pack card, and "My packs".
+///
+/// Perf: only the featured pack is a live SceneKit view. Every tile is a cached bitmap
+/// (`PackArtCache`), so the tab no longer runs ten 60fps SCNViews + device motion at once.
 struct PacksView: View {
-    @Environment(\.modelContext) private var modelContext
     // Friends' gift packs only; the user's own packs (isMine) open from the "My packs" row.
     @Query(filter: #Predicate<Pack> { !$0.opened && !$0.isMine }, sort: \Pack.createdAt, order: .reverse)
     private var packs: [Pack]
@@ -18,36 +20,37 @@ struct PacksView: View {
     private let credits = PackCredits.shared
 
     var body: some View {
+        let sponsorNames = SponsorSeed.sponsorNames
+        let order = SponsorSeed.sponsorOrder
+        let sponsorPacks = packs.filter { sponsorNames.contains($0.fromFriend) }
+            .sorted { (order.firstIndex(of: $0.fromFriend) ?? .max) < (order.firstIndex(of: $1.fromFriend) ?? .max) }
+        let friendPacks = packs.filter { !sponsorNames.contains($0.fromFriend) }
+        let featured = sponsorPacks.first ?? friendPacks.first
+        let otherSponsors = sponsorPacks.filter { $0.id != featured?.id }
+        let otherFriends = friendPacks.filter { $0.id != featured?.id }
+
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.xl) {
-                    CreditsPill()
-                        .padding(.horizontal, Theme.Space.l)
-                    if packs.isEmpty {
-                        emptyState
+                    header
+                    if let featured {
+                        hero(featured, total: packs.count)
+                        getPack
+                        if !otherSponsors.isEmpty { row("Sponsor packs", packs: otherSponsors) }
+                        if !otherFriends.isEmpty { row("From friends", packs: otherFriends) }
                     } else {
-                        Text(packs.count == 1 ? "1 pack waiting for you" : "\(packs.count) packs waiting for you")
-                            .font(Theme.Fonts.headline)
-                            .foregroundStyle(Theme.inkSecondary)
-                            .padding(.horizontal, Theme.Space.l)
-                        carousel
-                        VStack(spacing: Theme.Space.s) {
-                            Button(action: dealPack) {
-                                Label("Get a new pack · 1 credit", systemImage: "plus")
-                            }
-                            .buttonStyle(.plain)
-                            .font(Theme.Fonts.headline)
-                            .foregroundStyle(credits.canRedeem ? Theme.pinkDeep : Theme.inkSecondary)
-                            outOfCreditsNote
-                        }
-                        .frame(maxWidth: .infinity)
+                        emptyState
                     }
                     if !myPacks.isEmpty { MyPacksSection(packs: myPacks, onOpen: { openingPack = $0 }) }
                 }
-                .padding(.vertical, Theme.Space.l)
+                .padding(.bottom, Theme.Space.xxl)
             }
             .background(Theme.background.ignoresSafeArea())
-            .navigationTitle("Packs")
+            // Nav bar is hidden: keep content from scrolling under the status bar text.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                Color.clear.frame(height: 0).background(Theme.pinkMist)
+            }
+            .toolbar(.hidden, for: .navigationBar)
             .fullScreenCover(item: $openingPack) { pack in
                 PackOpeningView(pack: pack)
             }
@@ -62,24 +65,84 @@ struct PacksView: View {
 
     // MARK: Sections
 
-    private var carousel: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: Theme.Space.xl) {
-                ForEach(Array(packs.enumerated()), id: \.element.id) { index, pack in
-                    Button {
-                        PackHaptics.selection()
-                        openingPack = pack
-                    } label: {
-                        BobbingPack(pack: pack, index: index)
-                    }
-                    .buttonStyle(PackPressStyle())
-                }
-            }
-            .padding(.horizontal, Theme.Space.xl)
-            .padding(.vertical, Theme.Space.xxl * 1.5) // room for 3D tilt + ground shadow
-            .scrollTargetLayout()
+    private var header: some View {
+        HStack(alignment: .center) {
+            Text("Packs")
+                .font(Theme.Fonts.display)
+                .foregroundStyle(Theme.pinkInk)
+            Spacer(minLength: Theme.Space.s)
+            CreditsPill(compact: true)
+                .accessibilityIdentifier("packs.credits")
         }
-        .scrollTargetBehavior(.viewAligned)
+        .padding(.horizontal, Theme.Space.l)
+        .padding(.top, Theme.Space.l)
+    }
+
+    /// The one live 3D pack on the tab.
+    private func hero(_ pack: Pack, total: Int) -> some View {
+        VStack(spacing: Theme.Space.m) {
+            Button {
+                PackHaptics.selection()
+                openingPack = pack
+            } label: {
+                Pack3DView(config: .init(fromFriend: pack.fromFriend, count: pack.stickers.count,
+                                         cover: pack.coverImage))
+            }
+            .buttonStyle(PackPressStyle())
+            .accessibilityIdentifier("packs.carousel.\(pack.fromFriend)")
+            .padding(.top, Theme.Space.xl)
+            .padding(.bottom, Theme.Space.l) // ground shadow
+
+            VStack(spacing: Theme.Space.xs) {
+                Text("Tap to rip it open")
+                    .font(Theme.Fonts.title)
+                    .foregroundStyle(Theme.pinkInk)
+                Text("From \(pack.fromFriend) · \(total == 1 ? "1 pack" : "\(total) packs") waiting")
+                    .font(Theme.Fonts.body)
+                    .foregroundStyle(Theme.inkSecondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var getPack: some View {
+        VStack(spacing: Theme.Space.s) {
+            GetPackCard(action: dealPack)
+            outOfCreditsNote
+        }
+        .padding(.horizontal, Theme.Space.l)
+    }
+
+    private func row(_ title: String, packs: [Pack]) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
+                Text(title)
+                    .font(Theme.Fonts.title)
+                    .foregroundStyle(Theme.pinkInk)
+                Text("\(packs.count)")
+                    .font(Theme.Fonts.stat)
+                    .foregroundStyle(Theme.pinkInk)
+                    .padding(.horizontal, Theme.Space.s).padding(.vertical, 2)
+                    .background(Capsule().fill(Theme.pinkSoft))
+            }
+            .padding(.horizontal, Theme.Space.l)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: Theme.Space.l) {
+                    ForEach(packs) { pack in
+                        Button {
+                            PackHaptics.selection()
+                            openingPack = pack
+                        } label: {
+                            PackTileView(pack: pack)
+                        }
+                        .buttonStyle(PackPressStyle())
+                        .accessibilityIdentifier("packs.carousel.\(pack.fromFriend)")
+                    }
+                }
+                .padding(.horizontal, Theme.Space.l)
+                .padding(.vertical, Theme.Space.s)
+            }
+        }
     }
 
     private var emptyState: some View {
@@ -97,16 +160,12 @@ struct PacksView: View {
                 .font(Theme.Fonts.body)
                 .foregroundStyle(Theme.inkSecondary)
                 .multilineTextAlignment(.center)
-            Button(action: dealPack) {
-                Label("Get a new pack · 1 credit", systemImage: "sparkles")
-            }
-            .buttonStyle(PinkButtonStyle())
-            .opacity(credits.canRedeem ? 1 : 0.5)
-            .padding(.top, Theme.Space.s)
+            GetPackCard(action: dealPack)
+                .padding(.top, Theme.Space.s)
             outOfCreditsNote
         }
-        .padding(.horizontal, Theme.Space.xl)
-        .padding(.top, Theme.Space.xxl)
+        .padding(.horizontal, Theme.Space.l)
+        .padding(.top, Theme.Space.xl)
         .frame(maxWidth: .infinity)
     }
 
@@ -122,8 +181,8 @@ struct PacksView: View {
         }
     }
 
-    /// Opens the "who from?" chooser (it spends the credit); the dealt pack then lands first
-    /// in the carousel. With 0 credits, says when the next one arrives instead.
+    /// Opens the "who from?" chooser (it spends the credit). With 0 credits, says when the
+    /// next one arrives instead.
     private func dealPack() {
         guard credits.canRedeem else {
             PackHaptics.impact(.rigid)
@@ -142,21 +201,10 @@ struct PacksView: View {
     }
 }
 
-/// A 3D pack with a gentle idle bob and tilt/sway (both off under Reduce Motion).
-private struct BobbingPack: View {
-    let pack: Pack
-    let index: Int
-
-    var body: some View {
-        Pack3DView(config: .init(fromFriend: pack.fromFriend, count: pack.stickers.count, cover: pack.coverImage,
-                                 phase: Double(index) * 1.7))
-    }
-}
-
 private struct PackPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .animation(Theme.Motion.press, value: configuration.isPressed)
     }
 }

@@ -3,6 +3,8 @@ import SwiftUI
 /// Packs header pill: 3 credit tokens, "2/3", and a live "Next credit in 5h 12m" when not full.
 /// Ticks once a second only while a credit is pending (cheap: a few small views).
 struct CreditsPill: View {
+    /// Header variant: tokens + "2/3" only (the countdown lives on the get-pack card).
+    var compact = false
     private let credits = PackCredits.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -32,7 +34,7 @@ struct CreditsPill: View {
                 .foregroundStyle(Theme.pinkInk)
                 .contentTransition(.numericText(value: Double(balance)))
                 .animation(Theme.Motion.press, value: balance)
-            if let next {
+            if let next, !compact {
                 Text("Next credit in \(PackCredits.countdown(to: next, from: date))")
                     .font(Theme.Fonts.caption)
                     .foregroundStyle(Theme.inkSecondary)

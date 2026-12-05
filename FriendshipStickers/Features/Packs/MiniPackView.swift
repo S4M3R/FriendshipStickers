@@ -4,6 +4,7 @@ import SwiftUI
 struct MiniPackView: View {
     let pack: Pack
     var width: CGFloat = 88
+    var showsShadow = true
 
     private var scale: CGFloat { width / PackWrapperView.width }
 
@@ -12,6 +13,6 @@ struct MiniPackView: View {
                         animatesSheen: false, label: pack.title)
             .scaleEffect(scale)
             .frame(width: width, height: PackWrapperView.height * scale)
-            .shadow(color: Theme.shadow, radius: 6, y: 4)
+            .shadow(color: showsShadow ? Theme.shadow : .clear, radius: 6, y: 4)
     }
 }

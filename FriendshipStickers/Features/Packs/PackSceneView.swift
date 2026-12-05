@@ -31,7 +31,7 @@ struct PackSceneView: UIViewRepresentable {
         let view = FittedSCNView()
         view.backgroundColor = .clear
         view.isOpaque = false
-        view.antialiasingMode = .multisampling4X
+        view.antialiasingMode = .multisampling2X // 4x was a big GPU cost per pack
         view.preferredFramesPerSecond = 60
         view.rendersContinuously = true
         view.isUserInteractionEnabled = false
