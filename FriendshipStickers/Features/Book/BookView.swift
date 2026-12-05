@@ -1,44 +1,51 @@
 import SwiftData
 import SwiftUI
 
-/// Book tab root: count header, All/People/Places/Things chips, hand-placed sticker grid, detail sheet.
+/// Book tab root: collection cover, All/People/Places/Things chips, and the sticker album:
+/// one section per collection owner with every collectible slot (collected stickers in full colour,
+/// missing ones as locked silhouettes), plus a "Collected only" mode.
 struct BookView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(filter: #Predicate<Sticker> { $0.inBook }, sort: \Sticker.createdAt, order: .reverse)
     private var stickers: [Sticker]
-    /// Everything (incl. sealed copies + friends' catalogs), for collection progress.
+    /// Everything (incl. sealed copies + friends' catalogs), for collection progress and slots.
     @Query private var allStickers: [Sticker]
+    @Query(sort: \Friend.createdAt) private var friends: [Friend]
 
     @State private var filter: BookFilter = .all
+    @State private var showsMissing = true
     @State private var selected: Sticker?
     @State private var showsProfile = false
+    @State private var hint: String?
+    @State private var hintTask: Task<Void, Never>?
     private let people = People.shared
 
-    private var filtered: [Sticker] {
-        guard let kind = filter.kind else { return stickers }
-        return stickers.filter { $0.kind == kind }
-    }
-
-    private let columns = [GridItem(.flexible(), spacing: Theme.Space.l, alignment: .top),
-                           GridItem(.flexible(), spacing: Theme.Space.l, alignment: .top)]
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: Theme.Space.m, alignment: .top), count: 3)
 
     var body: some View {
+        let sections = BookAlbum.sections(friends: friends, all: allStickers, inBook: stickers,
+                                          meName: people.meName, meAvatar: people.meAvatar,
+                                          kind: filter.kind, showsMissing: showsMissing)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.l) {
                     header
                     filterChips
-                    if filtered.isEmpty {
+                    modePicker
+                    if sections.isEmpty {
                         BookEmptyState(filter: filter, bookIsEmpty: stickers.isEmpty)
                             .padding(.top, Theme.Space.xxl)
                     } else {
-                        grid
+                        ForEach(sections) { section in
+                            sectionView(section)
+                        }
                     }
                 }
                 .padding(.horizontal, Theme.Space.l)
                 .padding(.bottom, Theme.Space.xxl)
             }
             .background(Theme.background.ignoresSafeArea())
+            .overlay(alignment: .bottom) { hintToast }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $selected) { sticker in
                 StickerDetailView(sticker: sticker)
@@ -47,14 +54,14 @@ struct BookView: View {
                 ProfileView()
             }
             .sensoryFeedback(.selection, trigger: filter)
+            .sensoryFeedback(.selection, trigger: showsMissing)
         }
     }
 
-    // MARK: Sections
+    // MARK: Header
 
     private var header: some View {
-        let progress = CollectionProgress(all: allStickers)
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
+        VStack(alignment: .leading, spacing: Theme.Space.m) {
             HStack(alignment: .center) {
                 Text("Sticker Book")
                     .font(Theme.Fonts.display)
@@ -63,25 +70,23 @@ struct BookView: View {
                 Button { showsProfile = true } label: {
                     PersonAvatarView(image: people.meAvatar, size: 44)
                 }
-                .buttonStyle(PressScaleStyle())
+                .buttonStyle(BookPressStyle())
                 .accessibilityLabel("Profile, \(people.meName)")
             }
-            HStack(spacing: Theme.Space.s) {
-                Text("\(progress.collected) / \(progress.total) collected · \(progress.percent)%")
-                    .font(Theme.Fonts.headline)
-                    .foregroundStyle(Theme.ink)
-                    .monospacedDigit()
-                Spacer(minLength: 0)
-                let shiny = stickers.filter { $0.rarity.isShiny }.count
-                if shiny > 0 {
-                    Label("\(shiny) shiny", systemImage: "sparkles")
-                        .font(Theme.Fonts.caption)
-                        .foregroundStyle(Theme.pinkDeep)
-                }
-            }
-            CollectionProgressBar(fraction: progress.fraction)
+            BookCover(highlights: highlights,
+                      progress: CollectionProgress(all: allStickers),
+                      shiny: stickers.filter { $0.rarity.isShiny }.count)
         }
         .padding(.top, Theme.Space.l)
+    }
+
+    /// Up to 5 collected stickers for the cover: rarest first, then newest; one per original.
+    private var highlights: [Sticker] {
+        var seen = Set<UUID>()
+        let unique = stickers.filter { seen.insert($0.collectibleKey).inserted }
+        return Array(unique.sorted { a, b in
+            a.rarity != b.rarity ? a.rarity > b.rarity : a.createdAt > b.createdAt
+        }.prefix(5))
     }
 
     private var filterChips: some View {
@@ -102,67 +107,106 @@ struct BookView: View {
                         .overlay(Capsule().strokeBorder(isOn ? Theme.pinkDeep.opacity(0.4) : Theme.pink, lineWidth: 1))
                         .shadow(color: isOn ? Theme.shadow : .clear, radius: 6, y: 3)
                 }
-                .buttonStyle(PressScaleStyle())
+                .buttonStyle(BookPressStyle())
                 .accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
         .labelStyle(.titleOnly)
     }
 
-    private var grid: some View {
-        LazyVGrid(columns: columns, spacing: Theme.Space.xl) {
-            ForEach(filtered) { sticker in
-                Button { selected = sticker } label: {
-                    BookCell(sticker: sticker)
+    private var modePicker: some View {
+        Picker("Show", selection: $showsMissing) {
+            Text("Album").tag(true)
+            Text("Collected only").tag(false)
+        }
+        .pickerStyle(.segmented)
+    }
+
+    // MARK: Album
+
+    private func sectionView(_ section: BookAlbumSection) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            HStack(spacing: Theme.Space.s) {
+                if let avatar = section.avatar {
+                    PersonAvatarView(image: avatar, size: 30)
                 }
-                .buttonStyle(PressScaleStyle())
-                .contextMenu {
-                    Button(role: .destructive) {
-                        withAnimation(Theme.Motion.fan) { modelContext.delete(sticker) }
-                        try? modelContext.save()
-                    } label: {
-                        Label("Remove from book", systemImage: "trash")
-                    }
+                Text(section.title)
+                    .font(Theme.Fonts.title)
+                    .foregroundStyle(Theme.pinkInk)
+                Spacer(minLength: Theme.Space.s)
+                if let got = section.collected, let total = section.total {
+                    Text(got == total ? "Complete! \(got)/\(total)" : "\(got)/\(total)")
+                        .font(Theme.Fonts.stat)
+                        .foregroundStyle(got == total ? Theme.pinkInk : Theme.inkSecondary)
+                        .padding(.horizontal, Theme.Space.s)
+                        .padding(.vertical, Theme.Space.xs)
+                        .background(Capsule().fill(got == total ? Theme.pink : Theme.pinkMist))
                 }
-                .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+            LazyVGrid(columns: columns, spacing: Theme.Space.l) {
+                ForEach(section.slots) { slot in
+                    slotView(slot, hint: section.hint)
+                }
             }
         }
-        .animation(Theme.Motion.fan, value: filter)
         .padding(.top, Theme.Space.s)
     }
-}
 
-/// One hand-placed sticker in the grid with its name underneath.
-private struct BookCell: View {
-    let sticker: Sticker
-
-    /// Deterministic −4…+4° resting rotation seeded by the sticker id.
-    private var restingAngle: Double {
-        let b = sticker.id.uuid
-        return Double((Int(b.0) &+ Int(b.5) &+ Int(b.15)) % 9) - 4
+    @ViewBuilder
+    private func slotView(_ slot: BookSlot, hint: String) -> some View {
+        switch slot {
+        case .collected(let sticker, let number):
+            Button { selected = sticker } label: {
+                BookCell(sticker: sticker, number: number)
+            }
+            .buttonStyle(BookPressStyle())
+            .contextMenu {
+                Button(role: .destructive) {
+                    modelContext.delete(sticker)
+                    try? modelContext.save()
+                } label: {
+                    Label("Remove from book", systemImage: "trash")
+                }
+            }
+        case .locked(let original, let number):
+            Button { show(hint) } label: {
+                LockedSlotCell(original: original, number: number)
+            }
+            .buttonStyle(BookPressStyle())
+            .accessibilityHint(hint)
+        }
     }
 
-    var body: some View {
-        VStack(spacing: Theme.Space.s) {
-            StickerView(sticker: sticker, size: 140, animatesEffects: false) // grid: still foil, no per-cell motion
-                .rotationEffect(.degrees(restingAngle))
-                .overlay(alignment: .bottomTrailing) {
-                    // Who made it: static avatar badge overlapping the sticker's corner.
-                    PersonAvatarView(image: People.shared.creator(of: sticker).image, size: 34)
-                        .offset(x: 2, y: 2)
-                }
-                .padding(.top, Theme.Space.s)
-            Text(sticker.name)
+    // MARK: Hint toast
+
+    @ViewBuilder
+    private var hintToast: some View {
+        if let hint {
+            Label(hint, systemImage: "lock.fill")
                 .font(Theme.Fonts.headline)
                 .foregroundStyle(Theme.pinkInk)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            if sticker.rarity != .common {
-                RarityBadge(rarity: sticker.rarity).scaleEffect(0.85)
-            }
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, Theme.Space.l)
+                .padding(.vertical, Theme.Space.m)
+                .background(Capsule().fill(Theme.pinkMist))
+                .overlay(Capsule().strokeBorder(Theme.pink, lineWidth: 2))
+                .shadow(color: Theme.shadow, radius: 10, y: 4)
+                .padding(.horizontal, Theme.Space.l)
+                .padding(.bottom, Theme.Space.l)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .onTapGesture { withAnimation(Theme.Motion.press) { self.hint = nil } }
         }
-        .frame(maxWidth: .infinity)
-        .contentShape(Rectangle())
+    }
+
+    private func show(_ text: String) {
+        guard !text.isEmpty else { return }
+        hintTask?.cancel()
+        withAnimation(Theme.Motion.drop) { hint = text }
+        hintTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.2))
+            guard !Task.isCancelled else { return }
+            withAnimation(Theme.Motion.press) { hint = nil }
+        }
     }
 }
 
@@ -209,15 +253,6 @@ private struct BookEmptyState: View {
         case .things: return "Pets, snacks, mugs, plants: snap anything on the Make tab."
         case .all: return ""
         }
-    }
-}
-
-/// Scale-on-press for chips and stickers (DESIGN.md: 0.96, press spring).
-private struct PressScaleStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .animation(Theme.Motion.press, value: configuration.isPressed)
     }
 }
 
