@@ -31,6 +31,8 @@ final class Sticker {
     var longitude: Double?
     /// Nearby venue name (MapKit), when one was found.
     var placeName: String?
+    /// JSON-encoded `PlaceInfo` (venue + Context.dev lore + fun facts). Additive, optional.
+    var placeInfoData: Data?
 
     init(kind: StickerKind, imageData: Data?, name: String, flavor: String, story: String,
          stats: [StickerStat], rarity: Rarity, createdBy: String = "You",
@@ -64,6 +66,11 @@ final class Sticker {
     var collectibleKey: UUID { sourceID ?? id }
     /// One of the user's own creations (not a copy, not a friend's catalog item).
     var isOwnOriginal: Bool { !isCatalog && sourceID == nil && createdBy == "You" }
+    /// Decoded place lore (nil for non-place stickers and older rows).
+    var placeInfo: PlaceInfo? {
+        get { PlaceInfo.decode(placeInfoData) }
+        set { placeInfoData = newValue?.encoded }
+    }
     var hasLocation: Bool { latitude != nil && longitude != nil }
     var uiImage: UIImage? { imageData.flatMap(UIImage.init(data:)) }
 }

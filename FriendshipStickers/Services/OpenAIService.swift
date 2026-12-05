@@ -18,9 +18,11 @@ enum OpenAIService {
         You write the text for pink collectible stickers in a playful sticker app. People snap anything: \
         friends, pets, food, objects, plants, places. Tone: playful, warm, funny, short. Never mean. \
         Reply with JSON only, exactly this shape:
-        {"kind": "person"|"place"|"thing", "name": string, "flavor": string, "stats": [{"name": string, "value": integer 0-10}], "rarity": "common"|"rare"|"holo"|"legendary"}
+        {"kind": "person"|"place"|"thing", "isScene": boolean, "name": string, "flavor": string, "stats": [{"name": string, "value": integer 0-10}], "rarity": "common"|"rare"|"holo"|"legendary", "facts": [string]}
         Rules: kind is "person" if the main subject is a human, "place" for a venue, building, room, street or landscape, \
-        else "thing" (pets, animals, food, objects, plants...). name is a 2-3 word collectible title \
+        else "thing" (pets, animals, food, objects, plants...). isScene is true when the photo mainly shows \
+        an interior, room, building, storefront, street or landscape rather than one close-up object or person \
+        (even if you chose another kind). facts is [] unless the user prompt asks for facts. name is a 2-3 word collectible title \
         (like "Captain Hoodie", "Taco Hideout" or "Sir Mugsalot"). Never guess real people's names; \
         never comment on anyone's body, age, or attractiveness. flavor is one sentence, max 90 characters. Exactly 3 stats.
         """
@@ -75,6 +77,8 @@ enum OpenAIService {
             Stats must be: "Coziness", "Hidden-ness", plus one fun one-word stat inspired by the place.
             Rarity is driven by how hidden the spot is: Hidden-ness 9-10 -> legendary, 7-8 -> holo, 5-6 -> rare, else common.
             Famous, well-reviewed chains are not hidden.
+            facts: 2-4 short fun facts (max 70 characters each) about this place, taken ONLY from \
+            "What the web says" above. Never invent anything; if the web text has nothing usable, return [].
             """
         }
 
@@ -96,7 +100,7 @@ enum OpenAIService {
             "model": model,
             "response_format": ["type": "json_object"],
             "temperature": 0.9,
-            "max_tokens": 250,
+            "max_tokens": kind == .place ? 400 : 260,
             "messages": [
                 ["role": "system", "content": system],
                 ["role": "user", "content": userContent],

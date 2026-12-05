@@ -15,6 +15,8 @@ struct StickerDraft: Sendable {
     var latitude: Double? = nil
     var longitude: Double? = nil
     var placeName: String? = nil
+    /// Venue + Context.dev lore for place stickers.
+    var placeInfo: PlaceInfo? = nil
 
     func makeSticker(createdBy: String = "You") -> Sticker {
         let sticker = Sticker(kind: kind, imageData: imageData, name: name, flavor: flavor, story: story,
@@ -22,6 +24,7 @@ struct StickerDraft: Sendable {
         sticker.latitude = latitude
         sticker.longitude = longitude
         sticker.placeName = placeName
+        sticker.placeInfoData = placeInfo?.encoded
         return sticker
     }
 }

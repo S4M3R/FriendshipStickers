@@ -8,8 +8,12 @@ struct StickerText: Codable, Sendable {
     var rarity: Rarity
     /// What the text model thinks the photo shows (person/place/thing). Nil when not classified.
     var kind: StickerKind?
+    /// Place cards: 2-4 short fun facts grounded only in the Context.dev text. Nil otherwise.
+    var facts: [String]?
+    /// True when the photo mainly shows a scene (interior, room, building, storefront, street).
+    var isScene: Bool?
 
-    enum CodingKeys: String, CodingKey { case name, flavor, stats, rarity, kind }
+    enum CodingKeys: String, CodingKey { case name, flavor, stats, rarity, kind, facts, isScene }
 
     init(name: String, flavor: String, stats: [StickerStat], rarity: Rarity, kind: StickerKind? = nil) {
         self.name = name
@@ -29,6 +33,12 @@ struct StickerText: Codable, Sendable {
         let r = ((try? c.decode(String.self, forKey: .rarity)) ?? "common").lowercased()
         rarity = Rarity(rawValue: r) ?? .common
         kind = (try? c.decode(String.self, forKey: .kind)).flatMap { StickerKind(classification: $0) }
+        facts = (try? c.decode([String].self, forKey: .facts))?
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .prefix(4).map { String($0.prefix(120)) }
+        isScene = (try? c.decode(Bool.self, forKey: .isScene))
+            ?? (try? c.decode(String.self, forKey: .isScene)).map { $0.lowercased() == "true" }
     }
 
     private struct LooseStat: Decodable {

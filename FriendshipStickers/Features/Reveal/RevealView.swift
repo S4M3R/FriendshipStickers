@@ -74,6 +74,16 @@ struct RevealView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .modifier(StaggerIn(visible: step >= 3))
 
+                    if let info = sticker.placeInfo, !info.venueName.isEmpty {
+                        Label("\(info.venueName) · lore by Context.dev", systemImage: "mappin.and.ellipse")
+                            .font(Theme.Fonts.caption)
+                            .foregroundStyle(Theme.pinkInk)
+                            .lineLimit(1)
+                            .padding(.horizontal, Theme.Space.m)
+                            .padding(.vertical, Theme.Space.xs)
+                            .background(Capsule().fill(Theme.pinkSoft))
+                            .modifier(StaggerIn(visible: step >= 3))
+                    }
                 }
                 .padding(.horizontal, Theme.Space.xl)
                 .opacity(chosenPack == nil ? 1 : 0)

@@ -6,6 +6,11 @@ import MapKit
 struct Venue: Sendable {
     let name: String
     let city: String?
+    var address: String? = nil
+    /// Friendly MapKit POI category ("Cafe", "Museum"...), when known.
+    var category: String? = nil
+    /// Meters from the shot.
+    var distance: Double = 0
     /// "<name>, <city>" for the web lore search.
     var query: String { [name, city].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ") }
 }
@@ -25,12 +30,26 @@ enum VenueService {
                 }
                 .min { $0.1 < $1.1 }
             guard let best, best.1 <= radius, let name = best.0.name else { return nil }
-            return Venue(name: name, city: best.0.placemark.locality)
+            let pm = best.0.placemark
+            let street = [pm.subThoroughfare, pm.thoroughfare].compactMap { $0 }.joined(separator: " ")
+            return Venue(name: name, city: pm.locality, address: street.isEmpty ? nil : street,
+                         category: best.0.pointOfInterestCategory.map(categoryName), distance: best.1)
         } catch {
             #if DEBUG
             print("[Venue] \(error.localizedDescription)")
             #endif
             return nil
         }
+    }
+
+    /// "MKPOICategoryNightlife" -> "Nightlife", "MKPOICategoryAmusementPark" -> "Amusement Park".
+    static func categoryName(_ category: MKPointOfInterestCategory) -> String {
+        let raw = category.rawValue.replacingOccurrences(of: "MKPOICategory", with: "")
+        var out = ""
+        for ch in raw {
+            if ch.isUppercase, !out.isEmpty { out.append(" ") }
+            out.append(ch)
+        }
+        return out
     }
 }

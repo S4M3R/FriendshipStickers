@@ -35,8 +35,8 @@ final class StickerPipeline {
             guard let point = await geoTask.value,
                   let venue = await withTimeout(seconds: 4, { await VenueService.nearest(to: point) })
             else { return nil }
-            let lore = await withTimeout(seconds: ContextDevService.timeout) {
-                await ContextDevService.lookup(place: venue.query)
+            let lore = await withTimeout(seconds: ContextDevService.totalTimeout) {
+                await ContextDevService.lookup(place: venue.query, venueName: venue.name)
             }
             return (venue, lore)
         }
@@ -64,17 +64,22 @@ final class StickerPipeline {
         let visionJPEG = Secrets.openAI == nil ? nil : await Task.detached(priority: .userInitiated) {
             OpenAIService.visionJPEG(photo)
         }.value
-        async let textTask: StickerText = Self.cardText(kind: kind, story: story, placeName: placeName,
+        async let textTask: (StickerText, PlaceContext?) = Self.cardText(kind: kind, story: story, placeName: placeName,
                                                        photoJPEG: visionJPEG, budget: remoteBudget)
 
-        var text = await textTask
+        let (firstText, explicitLore) = await textTask
+        var text = firstText
         var venueName: String?
+        var placeInfo: PlaceInfo?
         // Place photo + a venue nearby: rewrite the card with the venue's name and web lore.
-        if kind == .thing, text.kind == .place, deadline.timeIntervalSinceNow > 7 {
+        // A "thing" that is really a scene (interior, storefront...) right at a venue (<= 60m) counts too.
+        let looksLikePlace = text.kind == .place || (text.kind != .friend && text.isScene == true)
+        if kind == .thing, looksLikePlace, deadline.timeIntervalSinceNow > 7 {
             let found = await withTimeout(seconds: max(0, deadline.timeIntervalSinceNow - 7)) { await venueTask.value }
-            if let hit = found ?? nil {
+            if let hit = found ?? nil, text.kind == .place || hit.0.distance <= Self.sceneVenueRadius {
                 let (venue, lore) = hit
                 venueName = venue.name
+                placeInfo = Self.placeInfo(name: venue.name, venue: venue, lore: lore, facts: [])
                 stage = "Digging up lore on \(venue.name)"
                 let left = deadline.timeIntervalSinceNow - 2
                 if left > 3, var placeText = await withTimeout(seconds: min(OpenAIService.timeout, left), {
@@ -83,11 +88,15 @@ final class StickerPipeline {
                 }) {
                     placeText.kind = .place
                     Self.applyRarity(&placeText, resolved: .place, story: story)
+                    placeInfo?.facts = placeText.facts ?? []
                     text = placeText
                 }
+                // Promoted scene whose rewrite failed: still a thing, no place lore.
+                if text.kind != .place { venueName = nil; placeInfo = nil }
             }
         } else if kind == .place, !placeName.isEmpty {
             venueName = placeName
+            placeInfo = Self.placeInfo(name: placeName, venue: nil, lore: explicitLore, facts: text.facts ?? [])
         }
         venueTask.cancel()
         stage = "Writing the card"
@@ -109,7 +118,18 @@ final class StickerPipeline {
         return StickerDraft(kind: finalKind, imageData: imageData, name: text.name, flavor: text.flavor,
                             story: storyField, stats: text.stats, rarity: text.rarity,
                             latitude: point?.latitude, longitude: point?.longitude,
-                            placeName: venueName)
+                            placeName: venueName,
+                            placeInfo: finalKind == .place ? placeInfo : nil)
+    }
+
+    /// Max distance for promoting a "scene" photo to a place sticker.
+    static let sceneVenueRadius: Double = 60
+
+    nonisolated private static func placeInfo(name: String, venue: Venue?, lore: PlaceContext?,
+                                              facts: [String]) -> PlaceInfo {
+        PlaceInfo(venueName: name, city: venue?.city, address: venue?.address, category: venue?.category,
+                  summary: lore?.brand?.description ?? lore?.results.first?.snippet ?? "",
+                  facts: facts, results: Array((lore?.results ?? []).prefix(5)), brand: lore?.brand)
     }
 
     /// Image-only pass (no card text, no model): cutout + white die-cut border + the chosen style,
@@ -181,11 +201,11 @@ final class StickerPipeline {
 
     /// Place lore (short budget) feeding OpenAI, with local fallback. Never fails.
     nonisolated private static func cardText(kind: StickerKind, story: String, placeName: String,
-                                             photoJPEG: Data?, budget: TimeInterval) async -> StickerText {
+                                             photoJPEG: Data?, budget: TimeInterval) async -> (StickerText, PlaceContext?) {
         let start = Date()
         var context: PlaceContext?
         if kind == .place {
-            context = await withTimeout(seconds: min(8, budget * 0.4)) {
+            context = await withTimeout(seconds: min(ContextDevService.totalTimeout, budget * 0.45)) {
                 await ContextDevService.lookup(place: placeName)
             }
         }
@@ -198,7 +218,7 @@ final class StickerPipeline {
 
         let resolved = kind == .thing ? (text.kind ?? .thing) : kind
         applyRarity(&text, resolved: resolved, story: story)
-        return text
+        return (text, context)
     }
 
     nonisolated private static func applyRarity(_ text: inout StickerText, resolved: StickerKind, story: String) {

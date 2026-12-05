@@ -9,19 +9,28 @@ struct StickerDetailView: View {
         ZStack(alignment: .topTrailing) {
             Theme.background.ignoresSafeArea()
 
-            VStack(spacing: Theme.Space.l) {
-                Spacer(minLength: Theme.Space.l)
-                StickerCardView(sticker: sticker)
-                Text("Tap the card to flip · drag to tilt")
-                    .captionStyle()
-                    .foregroundStyle(Theme.inkSecondary)
-                StickerShareBar(sticker: sticker)
-                StickerMapCard(sticker: sticker)
-                    .padding(.horizontal, Theme.Space.xl)
-                AlsoCollectingRow(sticker: sticker)
-                Spacer(minLength: Theme.Space.l)
+            if let info = placeInfo {
+                // Place lore makes the sheet tall: scroll (stickers without lore keep the fixed layout).
+                ScrollView {
+                    VStack(spacing: Theme.Space.l) {
+                        Spacer(minLength: Theme.Space.xxl)
+                        cardStack
+                        PlaceLoreSection(info: info)
+                            .padding(.horizontal, Theme.Space.l)
+                        AlsoCollectingRow(sticker: sticker)
+                    }
+                    .padding(.bottom, Theme.Space.xxl)
+                    .frame(maxWidth: .infinity)
+                }
+            } else {
+                VStack(spacing: Theme.Space.l) {
+                    Spacer(minLength: Theme.Space.l)
+                    cardStack
+                    AlsoCollectingRow(sticker: sticker)
+                    Spacer(minLength: Theme.Space.l)
+                }
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
 
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
@@ -36,6 +45,21 @@ struct StickerDetailView: View {
         }
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(Theme.Radius.pack)
+    }
+
+    private var placeInfo: PlaceInfo? {
+        guard sticker.kind == .place, let info = sticker.placeInfo, info.hasLore else { return nil }
+        return info
+    }
+
+    @ViewBuilder private var cardStack: some View {
+        StickerCardView(sticker: sticker)
+        Text("Tap the card to flip · drag to tilt")
+            .captionStyle()
+            .foregroundStyle(Theme.inkSecondary)
+        StickerShareBar(sticker: sticker)
+        StickerMapCard(sticker: sticker)
+            .padding(.horizontal, Theme.Space.xl)
     }
 }
 
